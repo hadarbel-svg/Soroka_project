@@ -95,13 +95,10 @@ public class DestroyOnTouch : MonoBehaviour
         {
             hasBeenTriggered = true;
 
-            if (ScoreManager.Instance != null)
-            {
-                ScoreManager.Instance.SubtractScore(1);
-            }
-
+            // FIX (P11): count the hit and subtract the point in ONE place only.
+            // SpawnerManager.RegisterVirusHit() already subtracts 1 from the score.
+            // Before this fix, ScoreManager and ManualModeManager also subtracted, so each hit cost 3 points.
             if (spawnerManager != null) spawnerManager.RegisterVirusHit();
-            if (manualManager != null) manualManager.RegisterVirusHit();
 
             PlaySpatialSound(failureSound);
 
@@ -112,13 +109,8 @@ public class DestroyOnTouch : MonoBehaviour
         {
             if (isChairCooldownActive) return;
 
-            if (ScoreManager.Instance != null)
-            {
-                ScoreManager.Instance.SubtractScore(1);
-            }
-
+            // FIX (P11): count the hit and subtract the point in ONE place only (see virus case above).
             if (spawnerManager != null) spawnerManager.RegisterObstacleHit();
-            if (manualManager != null) manualManager.RegisterObstacleHit();
 
             PlaySpatialSound(failureSound);
 
