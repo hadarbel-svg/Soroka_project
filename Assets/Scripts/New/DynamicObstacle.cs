@@ -20,11 +20,9 @@ public class DynamicObstacle : MonoBehaviour
     {
         FindCamera();
 
-        // English comment: Ensure the obstacle has a tag recognized by GameStateManager
-        if (!gameObject.CompareTag("Virus") && !gameObject.CompareTag("Chair"))
-        {
-            gameObject.tag = "Virus";
-        }
+        // FIX (P8): keep the prefab's own tag ("DynamicObstacle").
+        // Before this fix the tag was changed to "Virus", so collisions with moving
+        // obstacles were saved as virus hits. GameStateManager already handles "DynamicObstacle".
     }
 
     void Update()
