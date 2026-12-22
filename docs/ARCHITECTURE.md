@@ -1,0 +1,86 @@
+# Architecture: current state and target
+
+## Why change
+Today each mode has its own manager, its own touch detection and its own score system:
+
+| Mode | Manager | Touch detection | Score |
+|---|---|---|---|
+| Auto | `SpawnerManager` | `DestroyOnTouch` (trigger, body needs `Player` tag) | `ScoreManager` |
+| Manual | `ManualModeManager` | `TargetObject` (distance to hands/head) | `GameStateManager` + `ScoreManager` |
+| Preset | `PresetRehabManager` | `PresetElement` (hand trigger) | counters inside the manager |
+
+Shared: `RehabSessionReporter` (round CSV), `ContinuousTrackingLogger` (motion CSV), `MenuController`.
+Every fix or new screen has to be done three times, and the copies already disagree (P7, P11, P12).
+
+## Target structure
+One core that every mode uses. Modes only decide **where objects go**.
+
+```
+                Menus / End button / Score panel / Summary   (display only)
+                                   |
+                         SessionConfig  (all settings)
+                                   |
+   Auto generator ----+                                  +---- RoundReportLogger
+   Manual builder ----+--> EnvironmentData --> SessionManager --+---- MotionLogger
+   Preset load/save --+       (object list)     (one score,     +---- EventLogger
+                                                 start/end)
+                                   ^
+                          RehabObject (on every object: reports hits once)
+```
+
+### Parts
+| Part | Responsibility |
+|---|---|
+| `SessionConfig` | Plain data: participant ID, mode, side, counts (coins, viruses, chairs), difficulty, timer on/off, input (hands/controllers). Each Auto difficulty level maps to a fixed `DifficultyRules` (coin sizes, order rule, spacing) defined by us. Menus write it; nothing reads button text. |
+| `EnvironmentData` | Plain data: list of objects (type, size, collection order, position and rotation **relative to the room anchor**), plus room identity. Serializable to JSON for Preset save/load. |
+| `EnvironmentBuilder`s | `AutoGenerator` (creates EnvironmentData from the clinician's side and counts plus the difficulty level's fixed rules, using the room floor and NavMesh), `ManualBuilder` (clinician places objects with controllers, world positions from the controller anchor), `PresetStore` (save/load JSON; warns if the room differs). |
+| `SessionManager` | Single owner of a round: spawns objects from EnvironmentData, keeps the score, applies rules, ends the round (End button, all coins, or timer), raises events. |
+| `RehabObject` | Component on every spawned object. Type + rule set. One detection method for hands and body (a vertical capsule following the head, down to the floor). Reports each contact **once** (with cooldown) to SessionManager. |
+| Loggers | Subscribe to SessionManager events. No game logic. |
+| Display | Menus, End button, score panel, participant ID, summary. Styled like the Soroka Hands project. Reads/writes SessionConfig and calls SessionManager only. |
+
+### Object rules (from DECISIONS.md)
+| Type | Score | Hands count | Body counts | Logged |
+|---|---|---|---|---|
+| Coin (small/medium/big) | + value; order rule may apply | yes (collect) | no | yes |
+| Virus | −1 | yes | yes | yes |
+| Chair (static obstacle) | 0 (no penalty) | yes | yes | yes (collision) |
+| Moving obstacle | −1 | yes | yes | yes |
+
+## Log format (decided 2026-12-22)
+What exists today and what changes:
+
+| Today | New |
+|---|---|
+| `KinematicLog_<time>.csv`: one file per app launch, all rounds and patients mixed | One folder per session (`Logs/<participant>/<date_time>/`) with three files; `round_id` column separates rounds |
+| No session / round IDs, no participant ID | `session_id`, `round_id` and participant in every file |
+| Rotations as Euler angles (jump 360 -> 0) | Quaternions |
+| Untracked hands look like real data (placeholder copies) | `left_tracked` / `right_tracked` columns |
+| World coordinates, origin depends on where the app started | Positions relative to the room anchor |
+| No events (coins, hits) in the motion data | Separate events file with exact times |
+| Data written in chunks, end can be lost on Quest | Flush every second and on `OnApplicationPause` |
+| `RehabReport_<id>_<time>.csv`: one summary row per round | Kept (can be generated from the events file) |
+
+One folder per session with three files (motion, events, summary), sharing the same clock and IDs:
+
+1. `motion.csv` – 50 Hz, one row per sample:
+   `session_id, round_id, t_unix_ms, t_round_s, head_px..pz, head_qx..qw, left_px..pz, left_qx..qw, left_tracked, right_px..pz, right_qx..qw, right_tracked`
+   (quaternions instead of Euler angles avoid the 0/360 jump; `*_tracked` marks when a hand is not tracked.)
+2. `events.csv` – one row per event:
+   `session_id, round_id, t_unix_ms, t_round_s, event, object_id, object_type, object_size, body_part, value, details`
+   Events: `round_start` (with the settings), `coin_collected`, `wrong_order`, `virus_hit`, `chair_collision`, `obstacle_hit`, `round_end` (reason, score, totals).
+3. `summary.csv` – the existing per-round summary (one row per round).
+
+Why separate files: every row in a file has the same meaning, so analysis needs no row-type filtering and there are fewer empty columns and parsing bugs. Files are joined by `round_id` and time. Positions are stored relative to the room anchor so sessions in the same room are comparable. Data is flushed regularly and on `OnApplicationPause`.
+
+## Migration plan (each step = one branch, tested on the headset)
+0. Tag the current state `before-refactor`.
+1. Core without connecting it: `SessionConfig`, `EnvironmentData`, `SessionManager`, event definitions, loggers. Game unchanged.
+2. `RehabObject` component, tested in a separate test scene.
+3. Auto mode on the new core (AutoGenerator + SessionManager). Compare CSVs with the old version.
+4. Manual mode on the new core (ManualBuilder; fixes P7, P12, P17).
+5. Preset as save/load (PresetStore, room warning, no timer).
+6. Delete the old scripts (`ScoreManager`, `GameStateManager`, `DestroyOnTouch`, `TargetObject`, `PresetElement`, `PresetCoinIdentity`, `SessionController`, `CoinCollectible`, `EnsStage.cs`, old Preset logic).
+7. New display layer in the Soroka Hands style: menus in front of the user, End button, participant ID, score panel, summary (P1, P2, P4, P9, P13, P16).
+8. Auto difficulty levels as defined in DECISIONS.md; hand tracking for patient sessions, controllers for clinician set-up.
+9. P15 (player falling) if not already solved; then chairs that move when touched (last).

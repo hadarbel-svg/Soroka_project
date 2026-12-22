@@ -1,0 +1,44 @@
+# Product decisions
+
+Decisions made by Hadar and Shachar. They override behaviour found in the old code.
+Add new decisions at the bottom with a date.
+
+## 2026-12-21 / 22 (meeting with Shachar)
+
+### Modes
+- **Auto**: the game generates the environment. The clinician sets the **side** (Left / Right / Both), the **counts** (+/- for coins, viruses, chairs) and the **difficulty** (Easy / Medium / Hard). Each difficulty level has **fixed rules defined by us**: which coin sizes appear, the collection order and the spacing. (Updated 2026-12-22.)
+- Only **Manual** and **Preset** depend on what the clinician builds.
+- **Manual**: the clinician builds an environment by placing objects.
+- **Preset** is NOT a fixed sequence of difficulty stages. It is a way for clinicians to **save** an environment built in Manual mode and **load** it later.
+  - A saved environment belongs to a specific room (the room scan / guardian it was built in). Positions are stored relative to the room.
+  - Loading it in a different room shows a **warning** (it does not refuse).
+  - **No timer** in Preset mode.
+
+### Input
+- **Clinician set-up uses controllers.**
+- **Patient game sessions use hand tracking.**
+
+### Objects and collisions
+- **Chairs (static obstacles): no score penalty**, but every collision is still **recorded in the log**.
+- Touching an obstacle **with a hand counts as a collision** (not only walking into it).
+- Later, last priority: chairs could move when touched, like real chairs.
+
+### Auto-mode difficulty
+- **Easy**: regular coins only.
+- **Medium**: regular + big coins, collected **in order** (bigger before smaller).
+- **Hard**: small, medium and big coins, with collection order and different spacing.
+
+### End of round
+- The End button **saves the round and returns to the menu**.
+
+### Look and feel
+- Menus, End button and score panel should match the lab's **Soroka Hands** project (Yoav and Shahd, repo `SpatialRealityLab/SorokaHandsMetrics`): Meta Interaction SDK UI templates styled at runtime (`RehabMenuSkin.cs`).
+- The score panel exists but is placed too high above the user's view; it must be placed in view.
+
+### Out of scope
+- **Eye tracking is ignored.** The eye-tracking permission request can be removed.
+
+### Logs (2026-12-22)
+- One folder per session (`Logs/<participant>/<date_time>/`) with three files: a **50 Hz motion file** for all rounds (head, left hand, right hand, tracked flag per hand, `round_id` column), an **events file** (round start with settings, coins, hits, collisions, round end), and the **round summary** (one row per round). All share the same clock and IDs.
+- Every file name and row carries the participant ID.
+- Details in docs/ARCHITECTURE.md ("Log format"). Shachar to be informed; change if he objects.
