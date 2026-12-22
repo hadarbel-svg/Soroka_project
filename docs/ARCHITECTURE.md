@@ -77,10 +77,23 @@ File names start with the patient code: `P014_motion.csv`. Without a code, the f
 
 Why separate files: every row in a file has the same meaning, so analysis needs no row-type filtering and there are fewer empty columns and parsing bugs. Files are joined by `round_id` and time. Positions are stored relative to the room anchor so sessions in the same room are comparable. Data is flushed regularly and on `OnApplicationPause`.
 
+## Touch detection and the test scene (step 2)
+| Folder in `Assets/Scripts/` | What it holds |
+|---|---|
+| `Core/Touch/` | `TouchRules` (all numbers), `TouchTracker` (when a touch is a new hit), `PlacementCheck` (40 cm start gap), `RehabObject`, `MovingObstacle`, `ObjectSpawner` (EnvironmentData to objects), `TouchDetector` (finds touches on every frame, without tags) |
+| `Quest/` | `QuestPlayer`: head, hands and controllers from the Meta SDK. The only new script that knows the SDK |
+| `TestScene/` | The touch test. For development only, never for patients |
+| `Editor/` | The **Soroka** menu in Unity |
+
+- **Soroka > 1. Create touch test scene** makes the new prefabs (`Assets/Prefab/Core/`) from the old models, and `Assets/Scenes/TouchTest.unity`. Run it again after changing the prefab or scene code, and do not edit those files by hand: they are overwritten.
+- **Soroka > 2. Build and run touch test on headset** installs a separate app, `SorokaRehabTest`, next to the game.
+- When the headset corrects the patient's position with a jump (for example after it was taken off and put on), whatever touches at that moment does not count until the patient moves away (`TouchRules.IsJump`).
+- The game itself does not use any of this until step 3.
+
 ## Migration plan (each step = one branch, tested on the headset)
 0. Tag the current state `before-refactor`.
 1. Core without connecting it: `SessionConfig`, `EnvironmentData`, `SessionManager`, event definitions, loggers. Game unchanged.
-2. `RehabObject` component, tested in a separate test scene.
+2. `RehabObject` component, tested in a separate test scene. (See "Touch detection and the test scene".)
 3. Auto mode on the new core (AutoGenerator + SessionManager). Compare CSVs with the old version.
 4. Manual mode on the new core (ManualBuilder; fixes P7, P12, P17).
 5. Preset as save/load (PresetStore, room warning, no timer).

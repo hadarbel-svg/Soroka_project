@@ -10,13 +10,13 @@ Tested on Muhamad's Quest 3S. Last update: 2026-12-22.
 | P3 | Objects outside the walls | Resolved | Caused by an old room scan; rescan when the room changes |
 | P4 | Menus fixed in space, not in front of the user | Open | Display layer |
 | P5 | Auto difficulty buttons did nothing | Fixed | Direct calls to SetDifficulty*; real level rules come with the refactor (see DECISIONS) |
-| P6 | Walking into chairs/viruses rarely detected in Auto | Open | New RehabObject detection |
+| P6 | Walking into chairs/viruses rarely detected in Auto | Open | Likely cause: the old code waits for a body part tagged `Player`, and none was found in `NM.unity`. New detection works in the touch test; the game gets it in step 3 |
 | P7 | Manual counts each hit several times; two end routines | Open | Superseded by SessionManager |
 | P8 | Moving obstacles logged as viruses | Fixed | DynamicObstacle keeps its own tag |
 | P9 | Live score panel not visible | Open | Panel exists but placed too high; display layer |
 | P10 | Movement log: one file per launch, no events, no tracking flag, end may be lost | Open | New loggers |
 | P11 | Each Auto hit cost 3 points | Fixed | One registration path in DestroyOnTouch |
-| P12 | Chairs never detected in Manual (body check starts 0.5 m above floor) | Open | RehabObject detection |
+| P12 | Chairs never detected in Manual (body check starts 0.5 m above floor) | Open | New detection reaches the floor and works in the touch test; the game gets it in step 4 |
 | P13 | Two menus visible at once | Probably fixed | `Setting` inactive at start; confirm on headset |
 | P14 | Preset stage 3 spawns objects on the player | Superseded | Preset is being redefined as save/load |
 | P15 | Player rig free-falls on first launch after install (looks like flickering) | Open | Investigate floor/gravity at startup |
@@ -25,3 +25,6 @@ Tested on Muhamad's Quest 3S. Last update: 2026-12-22.
 
 ## Test log
 - 2026-12-20: full baseline test (P1–P16 checks). Quick-wins branch confirmed P5, P8, P11 fixed; P15 seen twice.
+- 2026-12-22: touch test (`SorokaRehabTest`, migration step 2). Hadar reports that everything works: objects, hands, controller, body and sounds. Logs checked (3 sessions, 6 rounds): points, scores and summaries agree with the events, and motion runs at about 50 Hz.
+  - Found in the logs: putting the headset back on made the position jump and gave a false virus hit. Fixed; tested with the recorded motion, headset check pending.
+  - If the app is killed during a round (for example by reinstalling it), that round has events and motion but no `round_end` and no summary row.

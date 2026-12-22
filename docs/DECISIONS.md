@@ -49,3 +49,15 @@ Add new decisions at the bottom with a date.
 - A moving obstacle stays after a hit and can count again after 2 seconds. Auto mode has no moving obstacles.
 - Motion is recorded only while a round runs.
 - The clinician can type a patient code at game set-up (input box: migration step 7). If it is empty, the logs are named by the date and time the session started. `P001` is never filled in automatically.
+
+### Touch rules (Hadar, 2026-12-22)
+The numbers are in one place: `TouchRules.cs`.
+- **Hand touch**: the palm or a fingertip (or a controller) is within 3 cm of the object. A hand that the headset does not see cannot touch.
+- **Body**: an upright shape, 40 cm wide, from the top of the head to the floor.
+- **Repeat hits** (chairs, moving obstacles, wrong-order coins): a new hit needs both that the patient moved away and that 2 seconds passed. Coming back within 2 seconds is the same hit. Viruses disappear, so they count once.
+- Hand and body on the same object together are one collision, logged with whichever touched first.
+- A touch that is already there when the round starts is ignored until the patient moves away.
+- **Objects never start on the player**: at least 40 cm of free space between the body and the object. Each mode starts using this check in its own migration step (Auto 3, Manual 4, Preset 5).
+- A chair is its real seat, back and legs, not one big box.
+- A moving obstacle stops and turns grey for 2 seconds after a hit, then continues.
+- Sounds and effects stay as they were. A coin touched in the wrong order plays a soft, different sound. No vibration.

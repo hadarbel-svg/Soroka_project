@@ -1,0 +1,22 @@
+{
+    "name": "Soroka.Editor",
+    "rootNamespace": "Soroka.EditorTools",
+    "references": [
+        "Soroka.Core",
+        "Soroka.Quest",
+        "Soroka.TestScene",
+        "Oculus.VR",
+        "Unity.TextMeshPro"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": false,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

@@ -41,4 +41,6 @@ A clinician sets up each session. Every session produces CSV logs used for clini
 - `OVRInput.GetLocalControllerPosition` is tracking-space, not world space. Use the hand/controller anchor transforms for world positions.
 - The player rig (`PlayerController` with FirstPersonLocomotor + Rigidbody) can free-fall on the first launch after install (P15).
 - In the editor, CSV logs are written to the Windows Downloads folder; on the Quest to `Application.persistentDataPath`.
+- `SorokaRehabTest` had no sound when Build and Run started it, but had sound when opened from the headset's app library. For sound checks, quit the app and open it from the library.
+- Hands and controllers do not work at the same time (the setting is off). Put both controllers down to test hands.
 - Unity rewrites settings files on its own after opening/building. Check such diffs before committing.
