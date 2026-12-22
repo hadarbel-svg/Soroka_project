@@ -3,7 +3,8 @@
     "rootNamespace": "Soroka.Quest",
     "references": [
         "Soroka.Core",
-        "Oculus.VR"
+        "Oculus.VR",
+        "meta.xr.mrutilitykit"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

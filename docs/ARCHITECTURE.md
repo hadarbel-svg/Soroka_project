@@ -52,7 +52,7 @@ What exists today and what changes:
 
 | Today | New |
 |---|---|
-| `KinematicLog_<time>.csv`: one file per app launch, all rounds and patients mixed | One folder per session (`Logs/<participant>/<date_time>/`) with three files; `round_id` column separates rounds |
+| `KinematicLog_<time>.csv`: one file per app launch, all rounds and patients mixed | One folder per session (`Logs/<participant>/<date_time>/`) with four files; `round_id` column separates rounds |
 | No session / round IDs, no participant ID | `session_id`, `round_id` and participant in every file |
 | Rotations as Euler angles (jump 360 -> 0) | Quaternions |
 | Untracked hands look like real data (placeholder copies) | `left_tracked` / `right_tracked` columns |
@@ -61,7 +61,7 @@ What exists today and what changes:
 | Data written in chunks, end can be lost on Quest | Flush every second and on `OnApplicationPause` |
 | `RehabReport_<id>_<time>.csv`: one summary row per round | Kept (can be generated from the events file) |
 
-One folder per session with three files (motion, events, summary), sharing the same clock and IDs:
+One folder per session with four files (motion, events, summary, objects), sharing the same clock and IDs:
 
 1. `motion.csv` – 50 Hz, one row per sample:
    `session_id, participant_id, round_id, t_unix_ms, t_round_s, head_px..pz, head_qx..qw, left_px..pz, left_qx..qw, left_tracked, right_px..pz, right_qx..qw, right_tracked`
@@ -71,6 +71,11 @@ One folder per session with three files (motion, events, summary), sharing the s
    (`description` is a plain sentence for people; `score` and `coins_left` are the values right after the event; analysis uses the other columns.)
    Events: `round_start` (with the settings), `coin_collected`, `wrong_order`, `virus_hit`, `chair_collision`, `obstacle_hit`, `round_end` (reason, score, totals).
 3. `summary.csv` – the existing per-round summary (one row per round), with `session_id`, `participant_id` and `round_id` first. Chairs and moving obstacles have separate columns.
+4. `objects.csv` (added in step 3) – one row per object of every round, with its place when the round started:
+   `session_id, participant_id, round_id, object_id, object_type, object_size, collection_order, px, py, pz, turn_deg`
+   (`object_id` is the same as in the events file; `turn_deg` is the turn around the vertical axis.)
+
+In Auto mode the `details` of `round_start` hold both what the clinician asked for (`asked_coins`, `asked_viruses`, `asked_chairs`) and what fit in the room (`coins`, `viruses`, `chairs`).
 
 File names start with the patient code: `P014_motion.csv`. Without a code, the folder is `Logs/no-code/<date_time>/`, the files start with the session start time, and `participant_id` is empty.
 `t_round_s` does not count time while the app is paused. Motion is recorded only while a round runs.
@@ -88,7 +93,23 @@ Why separate files: every row in a file has the same meaning, so analysis needs 
 - **Soroka > 1. Create touch test scene** makes the new prefabs (`Assets/Prefab/Core/`) from the old models, and `Assets/Scenes/TouchTest.unity`. Run it again after changing the prefab or scene code, and do not edit those files by hand: they are overwritten.
 - **Soroka > 2. Build and run touch test on headset** installs a separate app, `SorokaRehabTest`, next to the game.
 - When the headset corrects the patient's position with a jump (for example after it was taken off and put on), whatever touches at that moment does not count until the patient moves away (`TouchRules.IsJump`).
-- The game itself does not use any of this until step 3.
+- The game uses this in Auto mode since step 3. Manual and Preset still use the old code.
+
+## Auto mode on the new core (step 3)
+| Script in `Assets/Scripts/` | What it does |
+|---|---|
+| `Core/Auto/AutoRules` | The numbers that are the same for every difficulty (heights, gaps, countdown). Per difficulty: `DifficultyRules` |
+| `Core/Auto/AutoGenerator` | Chooses the objects and their places. Knows no headset, so it has automatic tests |
+| `Core/Auto/RoomShape`, `ReachMap` | The floor and furniture seen from above, and where the patient can walk |
+| `Core/Auto/ReadyCheck` | Bare hand raised, then a 5-second countdown; starts over when the headset is taken off |
+| `Quest/QuestRoom` | Reads the room scan and puts the room anchor on the scanned floor |
+| `New/AutoMode` | Connects the current menus to the new core and shows simple messages. Replaced by the display layer in step 7 |
+
+- **Soroka > 3. Add new Auto mode to the game scene** adds the object `Auto mode (new)` to `NM.unity`, puts `QuestPlayer` on the camera rig, and connects the Start button to `AutoMode.PressStart`. It can be run again; save the scene afterwards.
+- `SpawnerManager` stays in the scene until step 6, but only remembers the chosen side and difficulty.
+- `MenuController.ResetAndStayInSettings` calls `AutoMode.Stop`, so every way back to a menu ends and saves the round.
+- Auto no longer writes `RehabReport`. The old `KinematicLog` still runs, because Manual and Preset use it.
+- The room anchor is the scanned floor's own position and direction, so positions stay comparable until the room is scanned again.
 
 ## Migration plan (each step = one branch, tested on the headset)
 0. Tag the current state `before-refactor`.

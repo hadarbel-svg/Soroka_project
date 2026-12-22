@@ -22,6 +22,8 @@ namespace Soroka.Core.Tests
             "session_id,participant_id,round_id,start_time,mode,side,difficulty," +
             "final_score,coins_collected,total_coins,viruses_hit,chair_collisions,obstacles_hit," +
             "wrong_order,duration_s,end_reason";
+        private const string ObjectsHeader =
+            "session_id,participant_id,round_id,object_id,object_type,object_size,collection_order,px,py,pz,turn_deg";
 
         private GameObject holder;
         private SessionManager manager;
@@ -54,7 +56,7 @@ namespace Soroka.Core.Tests
         }
 
         [Test]
-        public void SimulatedRound_WritesThreeMatchingFiles()
+        public void SimulatedRound_WritesFourMatchingFiles()
         {
             // Kept after the test, so that the files can be opened and checked by eye.
             string sampleRoot = Path.Combine(Path.GetTempPath(), "SorokaCoreSample");
@@ -88,10 +90,13 @@ namespace Soroka.Core.Tests
             string[] motion = Read("P014_motion.csv");
             string[] events = Read("P014_events.csv");
             string[] summary = Read("P014_summary.csv");
+            string[] objects = Read("P014_objects.csv");
 
             Assert.AreEqual(MotionHeader, motion[0]);
             Assert.AreEqual(EventsHeader, events[0]);
             Assert.AreEqual(SummaryHeader, summary[0]);
+            Assert.AreEqual(ObjectsHeader, objects[0]);
+            CollectionAssert.AreEqual(new[] { "coin_1", "coin_2", "virus_1", "chair_1" }, Column(objects, 3));
 
             // 4 seconds at 50 per second.
             Assert.That(motion.Length - 1, Is.InRange(196, 204));
@@ -106,7 +111,7 @@ namespace Soroka.Core.Tests
                 StringAssert.StartsWith("P014,1,", events[i]);
                 StringAssert.Contains("," + sessionId + ",", events[i]);
             }
-            foreach (string[] file in new[] { motion, summary })
+            foreach (string[] file in new[] { motion, summary, objects })
             {
                 CollectionAssert.AreEqual(Repeat(sessionId, file.Length - 1), Column(file, 0));
                 CollectionAssert.AreEqual(Repeat("P014", file.Length - 1), Column(file, 1));
@@ -135,6 +140,38 @@ namespace Soroka.Core.Tests
             Assert.AreEqual("0", cells[19]);
             Assert.AreEqual("0.8000", cells[20]);
             Assert.AreEqual("1", cells[27]);
+        }
+
+        [Test]
+        public void Objects_AreWrittenForEveryRoundWithTheirPlace()
+        {
+            var env = new EnvironmentData();
+            env.Add(RehabObjectType.Coin, ObjectSize.Big, 1, new Vector3(1.5f, 1.1f, -0.25f), Quaternion.identity);
+            env.Add(RehabObjectType.Chair, ObjectSize.None, 0, new Vector3(-1f, 0f, 2f), new Quaternion(0f, -0.70710678f, 0f, 0.70710678f));
+            for (int round = 0; round < 2; round++)
+            {
+                manager.StartRound(new SessionConfig { participantId = "P1" }, env);
+                manager.EndRound(RoundEndReason.EndButton);
+            }
+            manager.EndSession();
+
+            string[] rows = Read("P1_objects.csv");
+            Assert.AreEqual(5, rows.Length);
+            StringAssert.EndsWith(",P1,1,coin_1,coin,big,1,1.5000,1.1000,-0.2500,0.0", rows[1]);
+            StringAssert.EndsWith(",P1,2,chair_1,chair,,0,-1.0000,0.0000,2.0000,270.0", rows[4]);
+        }
+
+        [Test]
+        public void FewerObjectsThanAskedFor_IsInTheEventsFile()
+        {
+            var env = new EnvironmentData();
+            env.Put(RehabObjectType.Coin, ObjectSize.Medium);
+            manager.StartRound(new SessionConfig { participantId = "P1", coinCount = 2, chairCount = 3 }, env);
+            manager.EndSession();
+
+            string start = Read("P1_events.csv")[1];
+            StringAssert.Contains("Asked for 5 objects, but only 1 fit.", start);
+            StringAssert.Contains("asked_coins=2;asked_viruses=0;asked_chairs=3;coins=1;viruses=0;chairs=0", start);
         }
 
         [Test]
@@ -241,7 +278,7 @@ namespace Soroka.Core.Tests
                     manager.ReportContact("coin_1", BodyPart.LeftHand);
                     Assert.AreEqual(1, manager.Round.Score);
                     manager.EndSession();
-                    errors.AssertCaught(3, "Cannot write");
+                    errors.AssertCaught(4, "Cannot write");
                 }
             }
             finally

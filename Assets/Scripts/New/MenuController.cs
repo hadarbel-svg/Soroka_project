@@ -20,6 +20,10 @@ public class MenuController : MonoBehaviour
 
     public void ResetAndStayInSettings()
     {
+        // The new Auto mode: ends and saves a running round before the menu opens.
+        var autoMode = Object.FindFirstObjectByType<AutoMode>();
+        if (autoMode != null) autoMode.Stop();
+
         if (GameStateManager.Instance != null)
             GameStateManager.Instance.ResetGameWorld();
 

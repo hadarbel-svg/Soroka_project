@@ -61,3 +61,18 @@ The numbers are in one place: `TouchRules.cs`.
 - A chair is its real seat, back and legs, not one big box.
 - A moving obstacle stops and turns grey for 2 seconds after a hit, then continues.
 - Sounds and effects stay as they were. A coin touched in the wrong order plays a soft, different sound. No vibration.
+
+### Auto mode rules (Hadar, 2026-12-22)
+The numbers are in `AutoRules.cs` (the same for every difficulty) and `DifficultyRules.cs`.
+- **Start**: the clinician presses Start and hands over the headset. The round begins 5 seconds after the patient raises a bare hand; one hand is enough. Taking the headset off starts the countdown over.
+- **Coin sizes** are split evenly. Extra coins go to regular first, then big.
+- **Height**: coins and viruses at a random height from 90 to 130 cm. Chairs stand on the floor.
+- **Side**: the left or right half of the room, measured from where the patient faces when the round starts, also behind them. Nothing crosses the middle line.
+- **Spacing**: 60 cm between centres (40 cm on Hard), and at least 20 cm of free space between edges. Final numbers come in step 8.
+- **Safety boundary**: objects stay inside the scanned floor and also inside the largest rectangle that fits in the headset's safety boundary (the headset does not give the drawn line itself). Without a boundary, only the room scan counts, and a message says so.
+- **When not everything fits**: leave out chairs first, then viruses, then coins. The patient's screen shows "Placed 11 of 15", and the log has both numbers.
+- Every round has a new random layout. A round needs at least 1 coin and a room scan.
+- **Stopping a round**: hold Y on the left controller for 2 seconds. Temporary, until the End button of step 7.
+- **Going back to the menu** during an Auto round ends it and saves it.
+- The logs have a fourth file, `objects.csv`: where every object was.
+- Until step 7 there is no patient code: close the app between patients, so their rounds do not share a folder.

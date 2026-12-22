@@ -4,7 +4,7 @@ using System.Diagnostics;
 namespace Soroka.Core
 {
     /// <summary>
-    /// The one clock behind all three log files.
+    /// The one clock behind all log files.
     /// It counts with a stopwatch, so a change of the headset's clock cannot make time jump backwards.
     /// </summary>
     public sealed class SessionClock

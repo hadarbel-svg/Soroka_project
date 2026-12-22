@@ -10,10 +10,10 @@ Tested on Muhamad's Quest 3S. Last update: 2026-12-22.
 | P3 | Objects outside the walls | Resolved | Caused by an old room scan; rescan when the room changes |
 | P4 | Menus fixed in space, not in front of the user | Open | Display layer |
 | P5 | Auto difficulty buttons did nothing | Fixed | Direct calls to SetDifficulty*; real level rules come with the refactor (see DECISIONS) |
-| P6 | Walking into chairs/viruses rarely detected in Auto | Open | Likely cause: the old code waits for a body part tagged `Player`, and none was found in `NM.unity`. New detection works in the touch test; the game gets it in step 3 |
+| P6 | Walking into chairs/viruses rarely detected in Auto | Open | Likely cause: the old code waits for a body part tagged `Player`, and none was found in `NM.unity`. New detection is in Auto mode since step 3; headset test in the game pending |
 | P7 | Manual counts each hit several times; two end routines | Open | Superseded by SessionManager |
 | P8 | Moving obstacles logged as viruses | Fixed | DynamicObstacle keeps its own tag |
-| P9 | Live score panel not visible | Open | Panel exists but placed too high; display layer |
+| P9 | Live score panel not visible | Open | In Auto, the old text was switched off and far too small to see. Step 3 shows a simple score line instead (headset test pending). Manual, Preset and the designed panel: display layer |
 | P10 | Movement log: one file per launch, no events, no tracking flag, end may be lost | Open | New loggers |
 | P11 | Each Auto hit cost 3 points | Fixed | One registration path in DestroyOnTouch |
 | P12 | Chairs never detected in Manual (body check starts 0.5 m above floor) | Open | New detection reaches the floor and works in the touch test; the game gets it in step 4 |
@@ -22,9 +22,11 @@ Tested on Muhamad's Quest 3S. Last update: 2026-12-22.
 | P15 | Player rig free-falls on first launch after install (looks like flickering) | Open | Investigate floor/gravity at startup |
 | P16 | Preset score panel too big | Superseded | New shared score panel |
 | P17 | Manual: placed objects appear away from the hand | Open | Uses tracking-space position as world position |
+| P18 | Tracked hands float far away from the real hands, so they can't touch anything | Open | `_updateRootPose` was on for both hands in `NM.unity`, so their movement was added twice. Soroka menu command 3 turns it off; headset test pending |
+| P19 | Auto: objects outside the headset's safety boundary | Open | Only the room scan was used. Now the boundary limits them too; headset test pending |
 
 ## Test log
 - 2026-12-20: full baseline test (P1–P16 checks). Quick-wins branch confirmed P5, P8, P11 fixed; P15 seen twice.
 - 2026-12-22: touch test (`SorokaRehabTest`, migration step 2). Hadar reports that everything works: objects, hands, controller, body and sounds. Logs checked (3 sessions, 6 rounds): points, scores and summaries agree with the events, and motion runs at about 50 Hz.
-  - Found in the logs: putting the headset back on made the position jump and gave a false virus hit. Fixed; tested with the recorded motion, headset check pending.
+  - Found in the logs: putting the headset back on made the position jump and gave a false virus hit. Fixed; tested with the recorded motion and confirmed on the headset.
   - If the app is killed during a round (for example by reinstalling it), that round has events and motion but no `round_end` and no summary row.

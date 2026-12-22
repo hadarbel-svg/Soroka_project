@@ -4,7 +4,7 @@ using Object = UnityEngine.Object;
 
 namespace Soroka.EditorTools
 {
-    internal static class SceneWiring
+    public static class SceneWiring
     {
         /// <summary>Fills Inspector fields by name, as if someone dragged the objects in. Stops when one is missing.</summary>
         public static void Set(Object target, params (string field, Object value)[] fields)

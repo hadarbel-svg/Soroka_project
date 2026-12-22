@@ -4,7 +4,7 @@ using UnityEngine;
 namespace Soroka.Core
 {
     /// <summary>
-    /// Connects the three loggers to a SessionManager. Only listens: it never changes the game.
+    /// Connects the four loggers to a SessionManager. Only listens: it never changes the game.
     /// </summary>
     public class SessionLogging : MonoBehaviour
     {
@@ -16,6 +16,7 @@ namespace Soroka.Core
         private EventLogger events;
         private MotionLogger motion;
         private RoundReportLogger summary;
+        private ObjectsLogger objects;
         private double nextFlushAt;
 
         /// <summary>Without it the events and summary are still written, but the motion file stays empty.</summary>
@@ -62,6 +63,7 @@ namespace Soroka.Core
             events = new EventLogger(Path.Combine(SessionFolder, LogPaths.FileName(session, "events")));
             motion = new MotionLogger(Path.Combine(SessionFolder, LogPaths.FileName(session, "motion")));
             summary = new RoundReportLogger(Path.Combine(SessionFolder, LogPaths.FileName(session, "summary")));
+            objects = new ObjectsLogger(Path.Combine(SessionFolder, LogPaths.FileName(session, "objects")));
         }
 
         private void OnEvent(SessionEvent e)
@@ -69,6 +71,7 @@ namespace Soroka.Core
             if (e.Type == SessionEventType.RoundStart)
             {
                 motion?.StartRound();
+                objects?.Write(e.Session, e.RoundId, connected.Environment);
                 nextFlushAt = 0;
             }
             events?.Write(e);
@@ -113,6 +116,7 @@ namespace Soroka.Core
             events?.Flush();
             motion?.Flush();
             summary?.Flush();
+            objects?.Flush();
         }
 
         private void CloseFiles()
@@ -120,9 +124,11 @@ namespace Soroka.Core
             events?.Dispose();
             motion?.Dispose();
             summary?.Dispose();
+            objects?.Dispose();
             events = null;
             motion = null;
             summary = null;
+            objects = null;
         }
     }
 }

@@ -28,6 +28,9 @@ namespace Soroka.Core
         /// <summary>The running round, or the last one. Null before the first round of the app.</summary>
         public RoundState Round { get; private set; }
 
+        /// <summary>The objects of the running round as they were at its start, or of the last round.</summary>
+        public EnvironmentData Environment { get; private set; }
+
         /// <summary>1 for the first round of a session.</summary>
         public int RoundId { get; private set; }
 
@@ -74,6 +77,7 @@ namespace Soroka.Core
 
             RoundId++;
             Round = new RoundState(ownEnvironment);
+            Environment = ownEnvironment;
             Clock.StartRound();
             roundLocalStart = Clock.LocalNow;
             IsRoundRunning = true;
@@ -184,7 +188,11 @@ namespace Soroka.Core
         private static string DescribeSettings(SessionConfig c, EnvironmentData environment)
         {
             string text = $"mode={c.mode};input={c.input}";
-            if (c.mode == SessionMode.Auto) text += $";side={c.side};difficulty={c.difficulty}";
+            if (c.mode == SessionMode.Auto)
+            {
+                text += $";side={c.side};difficulty={c.difficulty}" +
+                        $";asked_coins={c.coinCount};asked_viruses={c.virusCount};asked_chairs={c.chairCount}";
+            }
 
             // Counts of the objects really in the room, which can be fewer than the clinician asked for.
             text += $";coins={environment.CountOf(RehabObjectType.Coin)}" +

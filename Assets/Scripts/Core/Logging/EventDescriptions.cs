@@ -15,6 +15,13 @@ namespace Soroka.Core
             if (c.mode == SessionMode.Auto) text += $", {c.difficulty} difficulty, {SideText(c.side)}";
             text += $". In the room: {Count(env, RehabObjectType.Coin, "coin")}, {Count(env, RehabObjectType.Virus, "virus", "viruses")}, " +
                     $"{Count(env, RehabObjectType.Chair, "chair")}, {Count(env, RehabObjectType.MovingObstacle, "moving obstacle")}. ";
+
+            int asked = c.coinCount + c.virusCount + c.chairCount;
+            if (c.mode == SessionMode.Auto && env.objects.Count < asked)
+            {
+                text += $"Asked for {asked} objects, but only {env.objects.Count} fit. ";
+            }
+
             text += c.HasTimer
                 ? "Timer: " + c.timerSeconds.ToString("0.#", CultureInfo.InvariantCulture) + " seconds."
                 : "No timer.";

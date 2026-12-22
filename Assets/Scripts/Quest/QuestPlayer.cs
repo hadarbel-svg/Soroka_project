@@ -26,6 +26,10 @@ namespace Soroka.Quest
         public string RightHandState { get; private set; } = NotSeen;
 
         private const string NotSeen = "not seen";
+        private const string Controller = "controller";
+
+        /// <summary>False while the headset is taken off.</summary>
+        public bool IsHeadsetWorn => OVRManager.instance != null && OVRManager.instance.isUserPresent;
 
         private void Awake()
         {
@@ -47,6 +51,30 @@ namespace Soroka.Quest
                 OVRInput.Controller.RHand, rig.rightHandAnchor, OVRInput.Controller.RTouch, rig.rightControllerAnchor);
             return true;
         }
+
+        /// <summary>The head and where it faces, level with the floor, in world positions.</summary>
+        public bool TryGetHead(out Vector3 position, out Vector3 facing)
+        {
+            Transform eyes = rig.centerEyeAnchor;
+            position = eyes.position;
+            facing = Vector3.ProjectOnPlane(eyes.forward, Vector3.up);
+
+            // Looking straight down or up: the top of the head then shows the direction.
+            if (facing.sqrMagnitude < 0.01f) facing = Vector3.ProjectOnPlane(eyes.forward.y < 0f ? eyes.up : -eyes.up, Vector3.up);
+            facing.Normalize();
+            return HasHeadPosition();
+        }
+
+        /// <summary>True when a bare hand is held up. A hand that holds a controller does not count.</summary>
+        public bool IsBareHandRaised()
+        {
+            if (!TryGetPoints(sample)) return false;
+            float lowest = sample.Head.y - AutoRules.RaisedHandBelowEyes;
+            return IsRaised(LeftHandState, sample.LeftHand, lowest) || IsRaised(RightHandState, sample.RightHand, lowest);
+        }
+
+        private static bool IsRaised(string state, List<Vector3> points, float lowest)
+            => state != Controller && points.Exists(p => p.y >= lowest);
 
         public bool TryGetSample(out PoseSample pose)
         {
@@ -80,7 +108,7 @@ namespace Soroka.Quest
             if (IsTracked(controller))
             {
                 points.Add(controllerAnchor.position);
-                return "controller";
+                return Controller;
             }
 
             // The hand is seen but its fingers are not ready: use the one point that the old game used.

@@ -37,7 +37,7 @@ namespace Soroka.Core
             return folder;
         }
 
-        /// <param name="kind">motion, events or summary.</param>
+        /// <param name="kind">motion, events, summary or objects.</param>
         public static string FileName(SessionInfo session, string kind)
         {
             string prefix = session.ParticipantId.Length == 0 ? session.StartStamp : SafeName(session.ParticipantId);

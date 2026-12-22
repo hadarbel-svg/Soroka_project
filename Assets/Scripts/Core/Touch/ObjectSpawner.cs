@@ -65,13 +65,16 @@ namespace Soroka.Core
         /// <summary>The object this collider belongs to, or null.</summary>
         public RehabObject Find(Collider part) => byCollider.TryGetValue(part, out RehabObject found) ? found : null;
 
+        /// <summary>From the pivot of this kind of object to its furthest part, seen from above, in metres.</summary>
+        public float FootprintOf(RehabObjectType type, ObjectSize size) => PrefabFor(type, size).FootprintRadius;
+
         /// <summary>True when no object of this environment would start on the player.</summary>
         public bool IsClearOf(Vector3 head, EnvironmentData environment)
         {
             foreach (EnvironmentObject data in environment.objects)
             {
                 Vector3 position = roomAnchor.TransformPoint(data.position);
-                if (!PlacementCheck.IsClear(head, position, PrefabFor(data.type, data.size).FootprintRadius)) return false;
+                if (!PlacementCheck.IsClear(head, position, FootprintOf(data.type, data.size))) return false;
             }
             return true;
         }
