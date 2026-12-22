@@ -1,0 +1,86 @@
+using System.Collections.Generic;
+using System.Globalization;
+
+namespace Soroka.Core
+{
+    /// <summary>
+    /// One plain English sentence per event, so the events file can be read without knowing the codes.
+    /// For people only: analysis should use the other columns.
+    /// </summary>
+    public static class EventDescriptions
+    {
+        public static string RoundStarted(int roundId, SessionConfig c, EnvironmentData env)
+        {
+            string text = $"Round {roundId} started. {c.mode} mode";
+            if (c.mode == SessionMode.Auto) text += $", {c.difficulty} difficulty, {SideText(c.side)}";
+            text += $". In the room: {Count(env, RehabObjectType.Coin, "coin")}, {Count(env, RehabObjectType.Virus, "virus", "viruses")}, " +
+                    $"{Count(env, RehabObjectType.Chair, "chair")}, {Count(env, RehabObjectType.MovingObstacle, "moving obstacle")}. ";
+            text += c.HasTimer
+                ? "Timer: " + c.timerSeconds.ToString("0.#", CultureInfo.InvariantCulture) + " seconds."
+                : "No timer.";
+            return text;
+        }
+
+        public static string Contact(ContactResult result, BodyPart part, IReadOnlyList<string> allowedCoins)
+        {
+            EnvironmentObject o = result.Object;
+            string who = PartText(part);
+            switch (result.Type)
+            {
+                case SessionEventType.CoinCollected:
+                    return $"{who} collected {o.id} ({SizeText(o.size)} coin).";
+                case SessionEventType.WrongOrder:
+                    return $"{who} touched {o.id} ({SizeText(o.size)} coin) too early, so it stays. Allowed now: {string.Join(" or ", allowedCoins)}.";
+                case SessionEventType.VirusHit:
+                    return $"{who} touched {o.id}. The virus disappears.";
+                case SessionEventType.ChairCollision:
+                    return $"{who} bumped into {o.id}. No points lost.";
+                case SessionEventType.ObstacleHit:
+                    return $"{who} was hit by {o.id}.";
+                default:
+                    return "";
+            }
+        }
+
+        public static string RoundEnded(int roundId, RoundEndReason reason, RoundState round)
+        {
+            string why;
+            switch (reason)
+            {
+                case RoundEndReason.AllCoins: why = "all coins were collected"; break;
+                case RoundEndReason.EndButton: why = "the End button was pressed"; break;
+                case RoundEndReason.Timer: why = "the time was up"; break;
+                default: why = "the app was closed"; break;
+            }
+            return $"Round {roundId} ended because {why}. Final score {round.Score}, coins {round.CoinsCollected} of {round.TotalCoins}.";
+        }
+
+        private static string Count(EnvironmentData env, RehabObjectType type, string one, string many = null)
+        {
+            int n = env.CountOf(type);
+            return n + " " + (n == 1 ? one : many ?? one + "s");
+        }
+
+        private static string SideText(PlaySide side)
+        {
+            switch (side)
+            {
+                case PlaySide.Left: return "left side";
+                case PlaySide.Right: return "right side";
+                default: return "both sides";
+            }
+        }
+
+        private static string SizeText(ObjectSize size) => size == ObjectSize.Medium ? "regular" : LogNames.Of(size);
+
+        private static string PartText(BodyPart part)
+        {
+            switch (part)
+            {
+                case BodyPart.LeftHand: return "Left hand";
+                case BodyPart.RightHand: return "Right hand";
+                default: return "Body";
+            }
+        }
+    }
+}

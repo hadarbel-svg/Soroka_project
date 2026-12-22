@@ -64,12 +64,16 @@ What exists today and what changes:
 One folder per session with three files (motion, events, summary), sharing the same clock and IDs:
 
 1. `motion.csv` – 50 Hz, one row per sample:
-   `session_id, round_id, t_unix_ms, t_round_s, head_px..pz, head_qx..qw, left_px..pz, left_qx..qw, left_tracked, right_px..pz, right_qx..qw, right_tracked`
+   `session_id, participant_id, round_id, t_unix_ms, t_round_s, head_px..pz, head_qx..qw, left_px..pz, left_qx..qw, left_tracked, right_px..pz, right_qx..qw, right_tracked`
    (quaternions instead of Euler angles avoid the 0/360 jump; `*_tracked` marks when a hand is not tracked.)
 2. `events.csv` – one row per event:
-   `session_id, round_id, t_unix_ms, t_round_s, event, object_id, object_type, object_size, body_part, value, details`
+   `participant_id, round_id, clock_time, t_round_s, event, description, points, score, coins_left, object_id, object_type, object_size, body_part, details, session_id, t_unix_ms`
+   (`description` is a plain sentence for people; `score` and `coins_left` are the values right after the event; analysis uses the other columns.)
    Events: `round_start` (with the settings), `coin_collected`, `wrong_order`, `virus_hit`, `chair_collision`, `obstacle_hit`, `round_end` (reason, score, totals).
-3. `summary.csv` – the existing per-round summary (one row per round).
+3. `summary.csv` – the existing per-round summary (one row per round), with `session_id`, `participant_id` and `round_id` first. Chairs and moving obstacles have separate columns.
+
+File names start with the patient code: `P014_motion.csv`. Without a code, the folder is `Logs/no-code/<date_time>/`, the files start with the session start time, and `participant_id` is empty.
+`t_round_s` does not count time while the app is paused. Motion is recorded only while a round runs.
 
 Why separate files: every row in a file has the same meaning, so analysis needs no row-type filtering and there are fewer empty columns and parsing bugs. Files are joined by `round_id` and time. Positions are stored relative to the room anchor so sessions in the same room are comparable. Data is flushed regularly and on `OnApplicationPause`.
 

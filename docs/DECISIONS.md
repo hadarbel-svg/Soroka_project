@@ -42,3 +42,10 @@ Add new decisions at the bottom with a date.
 - One folder per session (`Logs/<participant>/<date_time>/`) with three files: a **50 Hz motion file** for all rounds (head, left hand, right hand, tracked flag per hand, `round_id` column), an **events file** (round start with settings, coins, hits, collisions, round end), and the **round summary** (one row per round). All share the same clock and IDs.
 - Every file name and row carries the participant ID.
 - Details in docs/ARCHITECTURE.md ("Log format"). Shachar to be informed; change if he objects.
+
+### Core rules (Hadar, 2026-12-22)
+- Coin points, for now: regular 1, big 3, small 5. May change (one place: `ObjectRules.cs`).
+- A coin touched in the wrong order stays, gives 0 points, and the touch is logged.
+- A moving obstacle stays after a hit and can count again after 2 seconds. Auto mode has no moving obstacles.
+- Motion is recorded only while a round runs.
+- The clinician can type a patient code at game set-up (input box: migration step 7). If it is empty, the logs are named by the date and time the session started. `P001` is never filled in automatically.
