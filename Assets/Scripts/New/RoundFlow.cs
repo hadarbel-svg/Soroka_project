@@ -12,6 +12,15 @@ public interface IRoundMode
 
     bool HasSafeArea { get; }
 
+    /// <summary>
+    /// True: the mode shows its own menu after a round and when the hand-over is stopped.
+    /// False: RoundFlow shows the result and goes to the main menu.
+    /// </summary>
+    bool HasOwnMenus { get; }
+
+    /// <summary>Only for modes with their own menus: the round ended and is saved.</summary>
+    void ShowAfterRound(string result);
+
     /// <summary>Called on every frame until the round starts. While it returns true, the countdown does not run.</summary>
     /// <param name="start">Where the patient is now, relative to the room anchor.</param>
     bool IsPatientTooClose(StartPlace start);
@@ -22,11 +31,12 @@ public interface IRoundMode
         out string note, out string problem);
 
     /// <summary>The round did not start, so the mode must show its own screen again.</summary>
-    void ReturnFromHandOver();
+    /// <param name="problem">Why, to show to the clinician. May be empty.</param>
+    void ReturnFromHandOver(string problem);
 }
 
 /// <summary>
-/// Everything around a round that Auto and Manual share: handing over the headset, the countdown,
+/// Everything around a round that all modes share: handing over the headset, the countdown,
 /// the score line, the result, and the button that stops a round. Simple messages until the new screens (migration step 7).
 /// </summary>
 public class RoundFlow : MonoBehaviour
@@ -101,10 +111,10 @@ public class RoundFlow : MonoBehaviour
     }
 
     /// <summary>Goes back from the hand-over to the mode's own screen, before the round started.</summary>
-    public void CancelHandOver(string notice = "")
+    public void CancelHandOver()
     {
         if (!IsWaitingForPatient) return;
-        LeaveHandOver(notice);
+        LeaveHandOver("");
     }
 
     /// <summary>Called by MenuController whenever someone goes back to a menu. A running round is saved.</summary>
@@ -181,7 +191,9 @@ public class RoundFlow : MonoBehaviour
         if (Time.time - stopHeldSince >= HoldToStopSeconds)
         {
             stopHeldSince = float.PositiveInfinity;
-            menu.ResetAndGoToMainMenu(); // This also calls Stop.
+            if (!mode.HasOwnMenus) menu.ResetAndGoToMainMenu(); // This also calls Stop.
+            else if (stage == Stage.Playing) sessionManager.EndRound(RoundEndReason.EndButton);
+            else CancelHandOver();
         }
         return true;
     }
@@ -242,12 +254,11 @@ public class RoundFlow : MonoBehaviour
         if (!sessionManager.StartRound(config, environment)) LeaveHandOver("The round could not start. See the device log.");
     }
 
-    private void LeaveHandOver(string notice)
+    private void LeaveHandOver(string problem)
     {
         stage = Stage.Menu;
         HideText();
-        mode.ReturnFromHandOver();
-        if (notice.Length > 0) ShowNotice(notice);
+        mode.ReturnFromHandOver(problem);
     }
 
     private void OnEvent(SessionEvent e)
@@ -259,8 +270,17 @@ public class RoundFlow : MonoBehaviour
     {
         if (stage != Stage.Playing || round.EndReason == RoundEndReason.AppClosed) return;
 
+        string result = $"Well done!\nFinal score: {round.Score}\nCoins: {round.CoinsCollected} of {round.TotalCoins}";
+        if (mode.HasOwnMenus)
+        {
+            stage = Stage.Menu;
+            HideText();
+            mode.ShowAfterRound(result);
+            return;
+        }
+
         stage = Stage.ShowingResult;
-        text.text = $"Well done!\nFinal score: {round.Score}\nCoins: {round.CoinsCollected} of {round.TotalCoins}";
+        text.text = result;
         ShowInFront();
         textUntil = Time.time + ResultSeconds;
     }

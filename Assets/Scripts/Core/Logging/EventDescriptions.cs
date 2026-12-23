@@ -13,7 +13,13 @@ namespace Soroka.Core
         {
             string text = $"Round {roundId} started. {c.mode} mode";
             if (c.mode == SessionMode.Auto) text += $", {c.difficulty} difficulty, {SideText(c.side)}";
-            if (c.mode == SessionMode.Manual) text += c.coinOrder.Matters ? $", coin order: {c.coinOrder.Describe(env)}" : ", coins in any order";
+            if (c.mode == SessionMode.Preset)
+            {
+                text += $", {c.layoutName}";
+                if (c.layoutChanged) text += " with unsaved changes";
+                if (c.layoutFromOtherRoom) text += ", saved in another room";
+            }
+            if (c.mode != SessionMode.Auto) text += c.coinOrder.Matters ? $", coin order: {c.coinOrder.Describe(env)}" : ", coins in any order";
             text += $". In the room: {Count(env, RehabObjectType.Coin, "coin")}, {Count(env, RehabObjectType.Virus, "virus", "viruses")}, " +
                     $"{Count(env, RehabObjectType.Chair, "chair")}, {Count(env, RehabObjectType.MovingObstacle, "moving obstacle")}. ";
 
@@ -22,6 +28,8 @@ namespace Soroka.Core
             {
                 text += $"Asked for {asked} objects, but only {env.objects.Count} fit. ";
             }
+
+            if (c.objectsLeftOut > 0) text += $"Left out because they do not fit in the room: {c.objectsLeftOut}. ";
 
             text += c.HasTimer
                 ? "Timer: " + c.timerSeconds.ToString("0.#", CultureInfo.InvariantCulture) + " seconds."
@@ -61,6 +69,22 @@ namespace Soroka.Core
                 default: why = "the app was closed"; break;
             }
             return $"Round {roundId} ended because {why}. Final score {round.Score}, coins {round.CoinsCollected} of {round.TotalCoins}.";
+        }
+
+        /// <summary>What a layout holds, for example "4 coins, 1 chair". Kinds that are not in it are left out.</summary>
+        public static string Contents(EnvironmentData env)
+        {
+            var parts = new List<string>();
+            Add(RehabObjectType.Coin, "coin");
+            Add(RehabObjectType.Virus, "virus", "viruses");
+            Add(RehabObjectType.Chair, "chair");
+            Add(RehabObjectType.MovingObstacle, "moving obstacle");
+            return string.Join(", ", parts);
+
+            void Add(RehabObjectType type, string one, string many = null)
+            {
+                if (env.CountOf(type) > 0) parts.Add(Count(env, type, one, many));
+            }
         }
 
         private static string Count(EnvironmentData env, RehabObjectType type, string one, string many = null)

@@ -43,9 +43,9 @@ namespace Soroka.EditorTools
             Directory.CreateDirectory(Folder);
             return new Prefabs
             {
-                SmallCoin = Build("CoinSmall", OldSmallCoin, "CoinStar", true, FitBox),
-                RegularCoin = Build("CoinRegular", OldRegularCoin, "CoinStar", true, FitBox),
-                BigCoin = Build("CoinBig", OldBigCoin, "CoinStar", true, FitBox),
+                SmallCoin = Build("CoinSmall", OldSmallCoin, "CoinStar", true, FitDisc),
+                RegularCoin = Build("CoinRegular", OldRegularCoin, "CoinStar", true, FitDisc),
+                BigCoin = Build("CoinBig", OldBigCoin, "CoinStar", true, FitDisc),
                 Virus = Build("Virus", OldVirus, "Virus", true, FitSphere),
                 Chair = Build("Chair", OldChair, null, false, KeepChairParts),
                 MovingObstacle = Build("MovingObstacle", OldObstacle, null, true, FitUprightCapsule,
@@ -119,17 +119,7 @@ namespace Soroka.EditorTools
             settings.ApplyModifiedPropertiesWithoutUndo();
         }
 
-        // On the mesh itself, so the shape turns together with a spinning coin.
-        private static void FitBox(GameObject root)
-        {
-            foreach (MeshFilter mesh in VisibleMeshes(root))
-            {
-                BoxCollider box = mesh.gameObject.AddComponent<BoxCollider>();
-                box.center = mesh.sharedMesh.bounds.center;
-                box.size = mesh.sharedMesh.bounds.size;
-                box.isTrigger = true;
-            }
-        }
+        private static void FitDisc(GameObject root) => CoinShape.MakeRound(root);
 
         private static void FitSphere(GameObject root)
         {
@@ -159,10 +149,6 @@ namespace Soroka.EditorTools
             if (parts.Length == 0) throw new InvalidOperationException("The old chair has no shapes for its parts.");
             foreach (Collider c in parts) c.isTrigger = true;
         }
-
-        private static MeshFilter[] VisibleMeshes(GameObject root)
-            => root.GetComponentsInChildren<MeshFilter>()
-                .Where(m => m.sharedMesh != null && m.TryGetComponent(out MeshRenderer r) && r.enabled).ToArray();
 
         private static Bounds VisibleBounds(GameObject root)
         {

@@ -66,7 +66,6 @@ GameObject:
   - component: {fileID: 1451175350974524045}
   - component: {fileID: 2517554212889258324}
   - component: {fileID: 6504454166745401501}
-  - component: {fileID: 7010168800087088597}
   m_Layer: 12
   m_Name: Coin_1
   m_TagString: Untagged
@@ -86,7 +85,8 @@ Transform:
   m_LocalPosition: {x: -0, y: 0, z: -5.9604643e-10}
   m_LocalScale: {x: 0.5, y: 0.5, z: 0.5}
   m_ConstrainProportionsScale: 0
-  m_Children: []
+  m_Children:
+  - {fileID: 2678438105196386297}
   m_Father: {fileID: 5688693333977220382}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!33 &2517554212889258324
@@ -142,13 +142,45 @@ MeshRenderer:
   m_SortingLayer: 0
   m_SortingOrder: 0
   m_AdditionalVertexStreams: {fileID: 0}
---- !u!65 &7010168800087088597
-BoxCollider:
+--- !u!1 &3067494564992572021
+GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1853170183585828587}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 2678438105196386297}
+  - component: {fileID: 2332214597201876957}
+  m_Layer: 0
+  m_Name: Touch shape
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &2678438105196386297
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3067494564992572021}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0.00000049278606, y: 0.0000018355786, z: 0.002203496}
+  m_LocalScale: {x: 0.004443912, y: 0.0006036971, z: 0.0044418233}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1451175350974524045}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!64 &2332214597201876957
+MeshCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3067494564992572021}
   m_Material: {fileID: 0}
   m_IncludeLayers:
     serializedVersion: 2
@@ -160,9 +192,10 @@ BoxCollider:
   m_IsTrigger: 1
   m_ProvidesContacts: 0
   m_Enabled: 1
-  serializedVersion: 3
-  m_Size: {x: 0.004443912, y: 0.0006036971, z: 0.0044418233}
-  m_Center: {x: 0.00000049278606, y: 0.0000018355786, z: 0.002203496}
+  serializedVersion: 5
+  m_Convex: 1
+  m_CookingOptions: 30
+  m_Mesh: {fileID: 4300000, guid: 7266b4b2666602444b9d5a76d94f426d, type: 2}
 --- !u!1 &5051632467586041179
 GameObject:
   m_ObjectHideFlags: 0

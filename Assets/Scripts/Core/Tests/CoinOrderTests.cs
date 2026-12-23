@@ -32,6 +32,18 @@ namespace Soroka.Core.Tests
         }
 
         [Test]
+        public void TryFromSizes_TakesNothingOrEverySizeOnce()
+        {
+            Assert.IsTrue(CoinOrder.TryFromSizes(new ObjectSize[0], out CoinOrder any));
+            Assert.IsFalse(any.Matters);
+            Assert.IsTrue(CoinOrder.TryFromSizes(new[] { ObjectSize.Small, ObjectSize.Big, ObjectSize.Medium }, out CoinOrder order));
+            Assert.AreEqual("small>big>medium", order.ToLogText());
+            Assert.IsFalse(CoinOrder.TryFromSizes(new[] { ObjectSize.Small, ObjectSize.Small, ObjectSize.Big }, out _));
+            Assert.IsFalse(CoinOrder.TryFromSizes(new[] { ObjectSize.Small }, out _));
+            Assert.IsFalse(CoinOrder.TryFromSizes(null, out _));
+        }
+
+        [Test]
         public void Describe_LeavesOutSizesThatAreNotInTheRoom()
         {
             var env = new EnvironmentData();

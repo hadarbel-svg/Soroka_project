@@ -4,7 +4,7 @@ using System.Collections.Generic;
 namespace Soroka.Core
 {
     /// <summary>
-    /// The order in which the patient must collect the coin sizes in Manual mode, chosen by the clinician.
+    /// The order in which the patient must collect the coin sizes in Manual and Preset mode, chosen by the clinician.
     /// Never changes after it is made: MoveUp gives a new one.
     /// </summary>
     public sealed class CoinOrder
@@ -21,6 +21,23 @@ namespace Soroka.Core
         public bool Matters => Sizes.Count > 0;
 
         private CoinOrder(params ObjectSize[] sizes) => Sizes = Array.AsReadOnly(sizes);
+
+        /// <summary>From a saved layout. Empty means any order. Returns false when the list is not every size once.</summary>
+        public static bool TryFromSizes(IReadOnlyList<ObjectSize> sizes, out CoinOrder order)
+        {
+            order = Any;
+            if (sizes == null) return false;
+            if (sizes.Count == 0) return true;
+            if (sizes.Count != BiggerFirst.Sizes.Count) return false;
+
+            var list = new List<ObjectSize>(sizes);
+            foreach (ObjectSize size in BiggerFirst.Sizes)
+            {
+                if (!list.Contains(size)) return false;
+            }
+            order = new CoinOrder(list.ToArray());
+            return true;
+        }
 
         /// <summary>The same list with this row one place earlier. Rows start at 0.</summary>
         public CoinOrder MoveUp(int row)

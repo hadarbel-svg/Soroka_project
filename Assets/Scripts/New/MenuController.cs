@@ -20,11 +20,13 @@ public class MenuController : MonoBehaviour
 
     public void ResetAndStayInSettings()
     {
-        // The new Auto and Manual modes: ends and saves a running round before the menu opens.
+        // The new modes: ends and saves a running round before the menu opens.
         var flow = Object.FindFirstObjectByType<RoundFlow>();
         if (flow != null) flow.Stop();
-        var manualMode = Object.FindFirstObjectByType<ManualMode>();
-        if (manualMode != null) manualMode.Stop();
+        var layouts = Object.FindFirstObjectByType<LayoutMenus>();
+        if (layouts != null) layouts.Close();
+        var presetMode = Object.FindFirstObjectByType<PresetMode>();
+        if (presetMode != null) presetMode.Stop();
 
         if (GameStateManager.Instance != null)
             GameStateManager.Instance.ResetGameWorld();

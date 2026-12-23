@@ -89,3 +89,17 @@ The numbers are in `ManualRules.cs`.
 - After B, pressing A goes back to building until the countdown starts. Going to the main menu before the round deletes the layout and logs nothing.
 - At least 1 coin and a room scan are needed. The layout is cleared after the round; saving comes with Preset (step 5).
 - Manual writes only the new logs, no old `RehabReport`.
+
+### Preset mode rules (Hadar, 2026-12-23)
+- **Saving**: after building (B), a menu offers Play, "Save this layout", Back to building and Main menu. "Save this layout" is also offered after a round. It only appears while something is not saved.
+- **Name**: automatic, for example "Layout 3, 23 Dec 14:40", with what it holds. Typing a name comes in step 7.
+- **List**: the Presets button opens one list for all patients, newest first. Layouts of this room are on top, the others say "other room". The old three stages can't be reached any more.
+- **A chosen layout** is shown in the room with Play, Coin order, Change, Delete and Back. Delete asks "Are you sure?".
+- **Coin order** is saved with the layout. The clinician can change it after loading: that lasts until they leave the layout, also for Repeat, and does not change the saved one. If they then save changed objects, the order on the screen is saved too.
+- **Change** opens the building screen. Saving asks "Replace" or "Save as new". Playing without saving is allowed and is in the log.
+- **Another room**: a warning, no refusal. Changed and saved there, it always becomes a new layout of that room. The whole layout can't be turned at once for now.
+- **Objects that do not fit** (outside the floor or safety boundary, or a chair in real furniture) are red and left out of the round. They stay in the saved layout. At least 1 coin must fit.
+- **After a round**: Manual offers Repeat, "Save this layout" and Main menu. Preset offers Repeat and Layouts list, and "Save this layout" if it was changed.
+- **Leaving** a layout that is not saved asks "This layout is not saved. Leave?". Only the old menu at the left hand leaves without asking (until step 7).
+- **Holding Y or B** during a Manual or Preset round ends and saves it and shows the menu after a round. Before the round it goes back to the layout's menu. Auto still goes to the main menu.
+- **Hands and controllers** both work on all these menus. Building needs controllers.

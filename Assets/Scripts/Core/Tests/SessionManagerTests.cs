@@ -66,6 +66,19 @@ namespace Soroka.Core.Tests
         }
 
         [Test]
+        public void PresetRound_LogsTheLayout()
+        {
+            manager.StartRound(new SessionConfig
+            {
+                mode = SessionMode.Preset, coinOrder = CoinOrder.BiggerFirst, layoutName = "Layout 3 2026-12-23 14:40:05",
+                layoutChanged = true, objectsLeftOut = 2
+            }, Build.OneOfEach());
+            StringAssert.Contains(";layout=Layout 3 2026-12-23 14:40:05;changed=yes;other_room=no;left_out=2;coin_order=big>medium>small;", events[0].Details);
+            StringAssert.Contains("Layout 3 2026-12-23 14:40:05 with unsaved changes, coin order: regular", events[0].Description);
+            StringAssert.Contains("do not fit in the room: 2.", events[0].Description);
+        }
+
+        [Test]
         public void EndButton_EndsTheRound()
         {
             manager.StartRound(new SessionConfig(), Build.OneOfEach());

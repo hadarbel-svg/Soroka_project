@@ -22,8 +22,18 @@ namespace Soroka.Core
         public int virusCount;
         public int chairCount;
 
-        /// <summary>Manual mode only. In Auto the difficulty decides the order.</summary>
+        /// <summary>Manual and Preset mode only. In Auto the difficulty decides the order.</summary>
         public CoinOrder coinOrder = CoinOrder.Any;
+
+        // Preset mode only.
+        /// <summary>The saved layout this round came from (SavedLayout.LogName).</summary>
+        public string layoutName = "";
+        /// <summary>The clinician changed objects after loading and did not save them.</summary>
+        public bool layoutChanged;
+        /// <summary>The layout was saved in another room than this one.</summary>
+        public bool layoutFromOtherRoom;
+        /// <summary>Objects of the layout that do not fit in the room now.</summary>
+        public int objectsLeftOut;
 
         public bool timerEnabled;
         public float timerSeconds;

@@ -194,7 +194,12 @@ namespace Soroka.Core
                         $";asked_coins={c.coinCount};asked_viruses={c.virusCount};asked_chairs={c.chairCount}";
             }
 
-            if (c.mode == SessionMode.Manual) text += ";coin_order=" + c.coinOrder.ToLogText();
+            if (c.mode == SessionMode.Preset)
+            {
+                text += $";layout={c.layoutName};changed={YesNo(c.layoutChanged)};other_room={YesNo(c.layoutFromOtherRoom)};left_out={c.objectsLeftOut}";
+            }
+
+            if (c.mode != SessionMode.Auto) text += ";coin_order=" + c.coinOrder.ToLogText();
 
             // Counts of the objects really in the room, which can be fewer than the clinician asked for.
             text += $";coins={environment.CountOf(RehabObjectType.Coin)}" +
@@ -205,6 +210,8 @@ namespace Soroka.Core
             text += ";timer_s=" + (c.HasTimer ? c.timerSeconds.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture) : "off");
             return text + ";room=" + environment.roomId;
         }
+
+        private static string YesNo(bool value) => value ? "yes" : "no";
 
         internal void CheckTimer()
         {

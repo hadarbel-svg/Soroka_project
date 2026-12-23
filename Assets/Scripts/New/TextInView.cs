@@ -2,7 +2,7 @@ using Soroka.Quest;
 using UnityEngine;
 
 /// <summary>
-/// Keeps a text at one place in front of someone's eyes. It stays still while they look around a little,
+/// Keeps a text or a panel at one place in front of someone's eyes. It stays still while they look around a little,
 /// and glides back when it is too far from its place.
 /// </summary>
 public sealed class TextInView

@@ -116,6 +116,39 @@ namespace Soroka.Core.Tests
         }
 
         [Test]
+        public void SavedLayout_IsCopied_AndWhatDoesNotFitIsLeftOutOfTheRoundOnly()
+        {
+            EnvironmentObject inside = builder.Place(Regular, new Vector3(1f, 1f, 1f), Quaternion.identity);
+            builder.Place(Virus, new Vector3(3f, 1f, 1f), Quaternion.identity);
+            EnvironmentData saved = builder.Finish(CoinOrder.Any, "room-a");
+
+            var smaller = new RoomShape();
+            smaller.AddFloor(Rectangle(0, 0, 2, 3));
+            var loaded = new ManualBuilder(smaller, (type, size) => 0.2f, Line, saved);
+            Assert.AreEqual(1, loaded.FittingCount);
+            Assert.IsTrue(loaded.HasFittingCoin);
+            Assert.AreEqual(2, loaded.Finish(CoinOrder.Any, "room-b").objects.Count);
+            CollectionAssert.AreEqual(new[] { "coin_1" }, loaded.FinishForRound(CoinOrder.Any, "room-b").objects.ConvertAll(o => o.id));
+            Assert.IsEmpty(loaded.TooCloseTo(new Vector3(3f, 1.6f, 1f), 0f));
+
+            loaded.Delete(loaded.Objects[0]);
+            Assert.IsFalse(loaded.HasFittingCoin);
+            Assert.AreEqual(2, saved.objects.Count);
+            Assert.AreEqual(inside.position, saved.objects[0].position);
+        }
+
+        [Test]
+        public void UpdateRoom_ChecksTheObjectsAgain()
+        {
+            builder.Place(Regular, new Vector3(3f, 1f, 1f), Quaternion.identity);
+            Assert.IsTrue(builder.HasFittingCoin);
+            var smaller = new RoomShape();
+            smaller.AddFloor(Rectangle(0, 0, 2, 3));
+            builder.UpdateRoom(smaller);
+            Assert.IsFalse(builder.HasFittingCoin);
+        }
+
+        [Test]
         public void HasCoin_FollowsPlacingAndDeleting()
         {
             builder.Place(Virus, Vector3.zero, Quaternion.identity);

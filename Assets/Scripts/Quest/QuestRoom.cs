@@ -11,6 +11,8 @@ namespace Soroka.Quest
     /// </summary>
     public class QuestRoom : MonoBehaviour
     {
+        public const string NoScanMessage = "No room scan was found.\nScan the room in the headset settings, then open the app again.";
+
         [Tooltip("Moved to the scanned floor. The same anchor as in ObjectSpawner and QuestPlayer.")]
         [SerializeField] private Transform roomAnchor;
 

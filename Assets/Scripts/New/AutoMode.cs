@@ -43,7 +43,7 @@ public class AutoMode : MonoBehaviour, IRoundMode
         }
         if (!room.TryRead(out RoomShape shape))
         {
-            flow.ShowNotice("No room scan was found.\nScan the room in the headset settings, then open the app again.");
+            flow.ShowNotice(QuestRoom.NoScanMessage);
             return;
         }
 
@@ -77,7 +77,16 @@ public class AutoMode : MonoBehaviour, IRoundMode
         return true;
     }
 
-    public void ReturnFromHandOver() => menu.GoToAutoSettings();
+    public bool HasOwnMenus => false;
+
+    // Never called, because Auto has no menus of its own.
+    public void ShowAfterRound(string result) { }
+
+    public void ReturnFromHandOver(string problem)
+    {
+        menu.GoToAutoSettings();
+        if (problem.Length > 0) flow.ShowNotice(problem);
+    }
 
     private SessionConfig ReadMenus() => new SessionConfig
     {

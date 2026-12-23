@@ -11,7 +11,7 @@ using UnityEngine.SceneManagement;
 using Object = UnityEngine.Object;
 
 /// <summary>
-/// Menu command that adds the new Auto and Manual modes to the game scene and connects their buttons.
+/// Menu command that adds the new Auto, Manual and Preset modes to the game scene and connects their buttons.
 /// It can be run again at any time. It does not save: Hadar checks the scene and saves it.
 /// It is in this folder, not in Scripts/Editor, because it uses the old menu scripts.
 /// </summary>
@@ -19,13 +19,14 @@ internal static class AutoModeInstaller
 {
     private const string ScenePath = "Assets/NM.unity";
     private const string PrefabFolder = "Assets/Prefab/Core/";
-    private static readonly string[] ObjectPrefabs = { "CoinSmall", "CoinRegular", "CoinBig", "Virus", "Chair", "MovingObstacle" };
+    private static readonly string[] CoinPrefabs = { "CoinSmall", "CoinRegular", "CoinBig" };
+    private static readonly string[] ObjectPrefabs = CoinPrefabs.Concat(new[] { "Virus", "Chair", "MovingObstacle" }).ToArray();
     private const string RootName = "Game modes (new)";
     private const string EarlierRootName = "Auto mode (new)"; // Its name in migration step 3.
     private const string OrderName = "Coin order (new)";
     private const string ButtonCalls = "_whenSelect.m_PersistentCalls.m_Calls";
 
-    [MenuItem("Soroka/3. Add new Auto and Manual modes to the game scene")]
+    [MenuItem("Soroka/3. Add the new modes to the game scene")]
     private static void Install()
     {
         if (EditorApplication.isPlaying)
@@ -50,9 +51,9 @@ internal static class AutoModeInstaller
         }
 
         EditorSceneManager.MarkSceneDirty(scene);
-        Debug.Log("[Soroka] The new Auto and Manual modes are in the scene and their buttons use them. Save the scene to keep it.");
+        Debug.Log("[Soroka] The new Auto, Manual and Preset modes are in the scene and their buttons use them. Save the scene to keep it.");
         EditorUtility.DisplayDialog("Soroka",
-            "The new Auto and Manual modes are in the scene, and their buttons use them.\n\nSave the scene now with File > Save.", "OK");
+            "The new Auto, Manual and Preset modes are in the scene, and their buttons use them.\n\nSave the scene now with File > Save.", "OK");
     }
 
     private static void AddTo(Scene scene)
@@ -65,7 +66,10 @@ internal static class AutoModeInstaller
             target == old && method == nameof(SpawnerManager.StartGame) || target is AutoMode && method == nameof(AutoMode.PressStart));
         SerializedProperty playCall = FindCall("Manual", (target, method) =>
             target == oldManual && method == nameof(ManualModeManager.StartGame) || target is ManualMode && method == nameof(ManualMode.PressPlay));
+        SerializedProperty presetsCall = FindCall("Preset", (target, method) =>
+            target is PresetRehabManager && method == nameof(PresetRehabManager.StartPresetSequence) || target is PresetMode && method == nameof(PresetMode.PressPresets));
 
+        foreach (string prefab in CoinPrefabs) CoinShape.MakePrefabRound(PrefabFolder + prefab + ".prefab");
         foreach (string prefab in ObjectPrefabs) PrefabCleanup.RemoveAgentsFromPrefab(PrefabFolder + prefab + ".prefab");
 
         // From an earlier run of this command.
@@ -108,16 +112,30 @@ internal static class AutoModeInstaller
             ("mainMenu", menu.mainMenuPanel), ("settingsMenu", menu.settingsGroup));
         Connect(startCall, auto, nameof(AutoMode.PressStart));
 
-        ManualMode manual = game.AddComponent<ManualMode>();
-        SceneWiring.Set(manual,
-            ("flow", flow), ("spawner", spawner), ("player", player), ("room", room), ("roomAnchor", anchor),
+        LayoutEditor editor = game.AddComponent<LayoutEditor>();
+        SceneWiring.Set(editor,
+            ("flow", flow), ("spawner", spawner), ("player", player), ("roomAnchor", anchor),
             ("seeThrough", SeeThroughMaterial.LoadOrCreate(PrefabFolder + "Preview.mat", new Color(0.6f, 0.9f, 1f, 0.5f))),
             ("helpText", CreateText("Building help", game.transform, 0.7f, 0.5f, 0.3f)),
             ("nameText", CreateText("Object name", game.transform, 0.5f, 0.08f, 0.25f)),
-            ("mainMenu", menu.mainMenuPanel), ("manualMenu", menu.manualPanel),
             ("handMenu", Only<LeftHandMenuActivator>().bubbleMenu));
+
+        ChoicePanel panel = game.AddComponent<ChoicePanel>();
+        LayoutMenus layouts = game.AddComponent<LayoutMenus>();
+        SceneWiring.Set(layouts, ("flow", flow), ("room", room), ("editor", editor), ("panel", panel));
+
+        ManualMode manual = game.AddComponent<ManualMode>();
+        SceneWiring.Set(manual,
+            ("flow", flow), ("room", room), ("layouts", layouts), ("menu", menu),
+            ("mainMenu", menu.mainMenuPanel), ("manualMenu", menu.manualPanel));
         ConnectPlay(playCall, manual);
         AddCoinOrder(menu.manualPanel, oldManual, playCall, manual);
+
+        PresetMode preset = game.AddComponent<PresetMode>();
+        SceneWiring.Set(preset,
+            ("flow", flow), ("room", room), ("layouts", layouts), ("panel", panel), ("menu", menu), ("mainMenu", menu.mainMenuPanel));
+        Connect(presetsCall, preset, nameof(PresetMode.PressPresets));
+        FillPanel(panel, player, menu.manualPanel.transform, playCall);
         AssetDatabase.SaveAssets();
     }
 
@@ -185,10 +203,8 @@ internal static class AutoModeInstaller
         Transform order = Group(OrderName, panel.transform);
         Transform list = Group("List", order);
 
-        // The Play button is a cube inside an empty holder, and the holder has the place.
-        var playButton = (MonoBehaviour)playCall.serializedObject.targetObject;
-        Transform holder = playButton.transform.parent;
-        float depth = panel.transform.InverseTransformPoint(holder.position).z;
+        Transform playButton = ((MonoBehaviour)playCall.serializedObject.targetObject).transform.parent;
+        float depth = panel.transform.InverseTransformPoint(playButton.position).z;
 
         MenuText("Title", order, new Vector3(1f, 2.2f, depth), 4f, chairLabel).text = "Coin order";
         GameObject anyOrder = Button(order, new Vector3(-0.05f, 1.2f, depth), 1.9f, nameof(ManualMode.PressAnyOrder));
@@ -213,18 +229,65 @@ internal static class AutoModeInstaller
         SceneWiring.SetList(manual, "orderRows", rows);
 
         GameObject Button(Transform parent, Vector3 place, float width, string method)
-        {
-            GameObject copy = Object.Instantiate(holder.gameObject, parent);
-            copy.name = method;
-            copy.transform.localPosition = place;
-            copy.transform.localRotation = Quaternion.identity;
-            copy.transform.localScale = new Vector3(width, 1f, 1f);
+            => CopyButton(playCall, method, parent, place, new Vector2(width, 1f), manual, method);
+    }
 
-            Component wrapper = copy.GetComponentsInChildren(playButton.GetType(), true)
-                .First(c => new SerializedObject(c).FindProperty(ButtonCalls).arraySize > 0);
-            Connect(new SerializedObject(wrapper).FindProperty(ButtonCalls).GetArrayElementAtIndex(0), manual, method);
-            return copy;
+    /// <summary>
+    /// The menu around a layout: a text, five wide buttons and three small ones, all copies of the Play button.
+    /// It uses the units of the Manual menu (1 = 5 cm), so the copies look and work the same.
+    /// </summary>
+    private static void FillPanel(ChoicePanel choices, QuestPlayer player, Transform manualMenu, SerializedProperty playCall)
+    {
+        const float firstRow = 2.2f, spacing = 1.55f, height = 1.4f;
+
+        Transform panel = Group("Layout menu", choices.transform);
+        panel.localScale = manualMenu.lossyScale;
+
+        TextMeshPro title = CreateText("Text", panel, 16f, 5f, 4.5f);
+        title.alignment = TextAlignmentOptions.Bottom;
+        title.transform.localPosition = new Vector3(0f, firstRow + height / 2f + 0.3f + 2.5f, 0f);
+
+        var rows = new Object[ChoicePanel.MaxRows];
+        for (int i = 0; i < rows.Length; i++) rows[i] = AddButton($"Row {i + 1}", panel, new Vector3(0f, firstRow - spacing * i, 0f), 12f);
+
+        Transform bottomRow = Group("Bottom row", panel);
+        var bottom = new Object[3];
+        for (int i = 0; i < bottom.Length; i++) bottom[i] = AddButton($"Small {i + 1}", bottomRow, new Vector3(4.1f * (i - 1), 0f, 0f), 3.8f);
+
+        SceneWiring.Set(choices, ("player", player), ("panel", panel), ("title", title), ("bottomRow", bottomRow));
+        SceneWiring.SetList(choices, "rows", rows);
+        SceneWiring.SetList(choices, "bottom", bottom);
+
+        PanelButton AddButton(string name, Transform parent, Vector3 place, float width)
+        {
+            Transform group = Group(name, parent);
+            group.localPosition = place;
+            PanelButton button = group.gameObject.AddComponent<PanelButton>();
+            GameObject copy = CopyButton(playCall, "Button", group, Vector3.zero, new Vector2(width, height), button, nameof(PanelButton.Press));
+
+            // A little closer to the eyes than the button, about 1 cm.
+            TextMeshPro label = CreateText("Text", group, width - 0.2f, height, 4.5f);
+            label.transform.localPosition = Vector3.back * 0.1f;
+            SceneWiring.Set(button, ("visible", Cube(copy)), ("label", label));
+            return button;
         }
+    }
+
+    /// <summary>A copy of the Play button that calls something else. The Play button is a cube inside an empty holder, and the holder has the place.</summary>
+    private static GameObject CopyButton(SerializedProperty playCall, string name, Transform parent, Vector3 place, Vector2 size,
+        MonoBehaviour target, string method)
+    {
+        var playButton = (MonoBehaviour)playCall.serializedObject.targetObject;
+        GameObject copy = Object.Instantiate(playButton.transform.parent.gameObject, parent);
+        copy.name = name;
+        copy.transform.localPosition = place;
+        copy.transform.localRotation = Quaternion.identity;
+        copy.transform.localScale = new Vector3(size.x, size.y, 1f);
+
+        Component wrapper = copy.GetComponentsInChildren(playButton.GetType(), true)
+            .First(c => new SerializedObject(c).FindProperty(ButtonCalls).arraySize > 0);
+        Connect(new SerializedObject(wrapper).FindProperty(ButtonCalls).GetArrayElementAtIndex(0), target, method);
+        return copy;
     }
 
     /// <summary>The visible cube of a button.</summary>

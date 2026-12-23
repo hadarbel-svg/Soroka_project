@@ -93,7 +93,8 @@ Why separate files: every row in a file has the same meaning, so analysis needs 
 - **Soroka > 1. Create touch test scene** makes the new prefabs (`Assets/Prefab/Core/`) from the old models, and `Assets/Scenes/TouchTest.unity`. Run it again after changing the prefab or scene code, and do not edit those files by hand: they are overwritten.
 - **Soroka > 2. Build and run touch test on headset** installs a separate app, `SorokaRehabTest`, next to the game.
 - When the headset corrects the patient's position with a jump (for example after it was taken off and put on), whatever touches at that moment does not count until the patient moves away (`TouchRules.IsJump`).
-- The game uses this in Auto mode since step 3 and in Manual mode since step 4. Preset still uses the old code.
+- The game uses this in Auto mode since step 3, in Manual mode since step 4 and in Preset mode since step 5.
+- The touch area of a coin is a disc (`Editor/CoinShape`, `Assets/Prefab/Core/CoinTouchShape.asset`). Menu commands 1 and 3 both make it.
 
 ## Auto mode on the new core (step 3)
 | Script in `Assets/Scripts/` | What it does |
@@ -105,10 +106,10 @@ Why separate files: every row in a file has the same meaning, so analysis needs 
 | `Quest/QuestRoom` | Reads the room scan and puts the room anchor on the scanned floor |
 | `New/AutoMode` | Connects the current settings menu to the generator. Since step 4 the messages, countdown and score line are in `New/RoundFlow` |
 
-- **Soroka > 3. Add new Auto and Manual modes to the game scene** adds the object `Game modes (new)` to `NM.unity`, puts `QuestPlayer` on the camera rig, and connects the Start and Play buttons. It can be run again; save the scene afterwards. It rebuilds that object, so do not add anything to it by hand.
+- **Soroka > 3. Add the new modes to the game scene** adds the object `Game modes (new)` to `NM.unity`, puts `QuestPlayer` on the camera rig, and connects the Start, Play and Presets buttons. It can be run again; save the scene afterwards. It rebuilds that object, so do not add anything to it by hand.
 - `SpawnerManager` stays in the scene until step 6, but only remembers the chosen side and difficulty.
-- `MenuController.ResetAndStayInSettings` calls `RoundFlow.Stop` and `ManualMode.Stop`, so every way back to a menu ends and saves the round.
-- Auto and Manual no longer write `RehabReport`. The old `KinematicLog` still runs, because Preset uses it.
+- `MenuController.ResetAndStayInSettings` calls `RoundFlow.Stop`, `LayoutMenus.Close` and `PresetMode.Stop`, so every way back to a menu ends and saves the round.
+- Auto and Manual no longer write `RehabReport`. The old `KinematicLog` still runs. Nothing needs it since step 5, and step 6 removes it.
 - The room anchor is the scanned floor's own position and direction, so positions stay comparable until the room is scanned again.
 
 ## Manual mode on the new core (step 4)
@@ -118,14 +119,30 @@ Why separate files: every row in a file has the same meaning, so analysis needs 
 | `Core/Manual/ManualRules` | The kinds of objects and the numbers for building |
 | `Core/Manual/BuildCopy` | What the clinician sees: the preview and the placed objects. Compares real shapes for overlap |
 | `Core/Data/CoinOrder` | Any order, or the order of the sizes. Has automatic tests |
-| `New/RoundFlow` | Shared by Auto and Manual: hand-over, countdown, score line, result, stop button. A mode only implements `IRoundMode` |
+| `New/RoundFlow` | Shared by all modes: hand-over, countdown, score line, result, stop button. A mode only implements `IRoundMode` |
 | `New/TextInView` | Keeps a text in view: the score line and the building help |
-| `New/ManualMode` | Reads the controllers while building, and the coin order buttons of the menu |
+| `New/LayoutEditor` | Reads the controllers while building, and shows the layout in the room. Until step 5 this was in `ManualMode` |
+| `New/ManualMode` | The Play and coin order buttons of the Manual menu |
 
 - Menu command 3 hides the chair + and - row of the Manual menu and puts `Coin order (new)` in its place.
 - Controller positions come from `QuestPlayer.TryGetController` (the rig's controller anchors, in world space).
 - The old `ManualModeManager` stays in the scene until step 6, but the Play button no longer calls it.
 - In Manual mode the `details` of `round_start` hold `coin_order`: `any`, or for example `small>big>medium`.
+
+## Preset mode on the new core (step 5)
+| Script in `Assets/Scripts/` | What it does |
+|---|---|
+| `Core/Preset/SavedLayout` | One saved layout: number, date, coin order and `EnvironmentData` (objects and room) |
+| `Core/Preset/PresetStore` | Saves, lists, replaces and deletes the files. Skips damaged ones. Has automatic tests |
+| `New/PresetMode` | The list of saved layouts, opened by the Presets button |
+| `New/LayoutMenus` | Everything around one open layout, for Manual and Preset: play, repeat, save, change, delete, leave |
+| `New/ChoicePanel`, `PanelButton` | The simple menu in front of the person, for hands and controllers. Its buttons are copies of the Play button |
+
+- Files: `Presets/Layout_<number>_<date_time>.json`, next to `Logs` in the app's folder. The `adb pull` command in CLAUDE.md copies both. Installing a new build keeps them; uninstalling the app deletes them.
+- Whether objects fit is checked when a layout is opened and again when the round starts (`ManualBuilder.FitsInRoom`). `Finish` gives the whole layout, for saving. `FinishForRound` gives only what fits.
+- A mode with `IRoundMode.HasOwnMenus` gets its own screen after a round. Auto has none, so it still returns to the main menu.
+- In Preset mode the `details` of `round_start` hold `layout` (name and date), `changed`, `other_room`, `left_out` and `coin_order`.
+- The old `PresetRehabManager` stays in the scene until step 6, but the Presets button no longer calls it.
 
 ## Migration plan (each step = one branch, tested on the headset)
 0. Tag the current state `before-refactor`.
@@ -135,6 +152,6 @@ Why separate files: every row in a file has the same meaning, so analysis needs 
 4. Manual mode on the new core (ManualBuilder; fixes P7, P12, P17).
 5. Preset as save/load (PresetStore, room warning, no timer).
 6. Delete the old scripts (`ScoreManager`, `GameStateManager`, `DestroyOnTouch`, `TargetObject`, `PresetElement`, `PresetCoinIdentity`, `SessionController`, `CoinCollectible`, `EnsStage.cs`, old Preset logic).
-7. New display layer in the Soroka Hands style: menus in front of the user, End button, participant ID, score panel, summary (P1, P2, P4, P9, P13, P16).
+7. New display layer in the Soroka Hands style: menus in front of the user, End button, participant ID, score panel, summary (P1, P2, P4, P9, P13, P16). Also typing a name for a saved layout, together with the patient code.
 8. Auto difficulty levels as defined in DECISIONS.md; hand tracking for patient sessions, controllers for clinician set-up.
 9. P15 (player falling) if not already solved; then chairs that move when touched (last).
