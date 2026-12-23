@@ -57,12 +57,25 @@ namespace Soroka.Quest
         {
             Transform eyes = rig.centerEyeAnchor;
             position = eyes.position;
-            facing = Vector3.ProjectOnPlane(eyes.forward, Vector3.up);
-
-            // Looking straight down or up: the top of the head then shows the direction.
-            if (facing.sqrMagnitude < 0.01f) facing = Vector3.ProjectOnPlane(eyes.forward.y < 0f ? eyes.up : -eyes.up, Vector3.up);
-            facing.Normalize();
+            facing = LevelDirection(eyes);
             return HasHeadPosition();
+        }
+
+        /// <summary>Where something points, seen from above. When it points straight down or up, its top side shows the direction.</summary>
+        private static Vector3 LevelDirection(Transform t)
+        {
+            Vector3 level = Vector3.ProjectOnPlane(t.forward, Vector3.up);
+            if (level.sqrMagnitude < 0.01f) level = Vector3.ProjectOnPlane(t.forward.y < 0f ? t.up : -t.up, Vector3.up);
+            return level.normalized;
+        }
+
+        /// <summary>A controller's real place in the room and where it points, level with the floor. False when it is not tracked.</summary>
+        public bool TryGetController(bool right, out Vector3 position, out Vector3 pointing)
+        {
+            Transform anchor = right ? rig.rightControllerAnchor : rig.leftControllerAnchor;
+            position = anchor.position;
+            pointing = LevelDirection(anchor);
+            return IsTracked(right ? OVRInput.Controller.RTouch : OVRInput.Controller.LTouch);
         }
 
         /// <summary>True when a bare hand is held up. A hand that holds a controller does not count.</summary>

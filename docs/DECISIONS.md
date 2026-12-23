@@ -76,3 +76,16 @@ The numbers are in `AutoRules.cs` (the same for every difficulty) and `Difficult
 - **Going back to the menu** during an Auto round ends it and saves it.
 - The logs have a fourth file, `objects.csv`: where every object was.
 - Until step 7 there is no patient code: close the app between patients, so their rounds do not share a folder.
+
+### Manual mode rules (Hadar, 2026-12-23)
+The numbers are in `ManualRules.cs`.
+- **Objects**: the clinician places all six kinds by hand (three coin sizes, virus, chair, moving obstacle). No random chairs.
+- **Buttons while building**: right thumbstick left/right chooses, A places, B finishes. With the right controller touching a placed object, the side button (held) moves it and the trigger deletes it. The left trigger deletes too. A list of the buttons stays in view, to the left of where the clinician looks (changed after the first headset test).
+- **Preview**: a see-through copy in front of the right controller shows exactly where the object will be. It is red where the object isn't allowed: outside the scanned floor or safety boundary, overlapping another object (real shapes), or a chair in real furniture. Coins and viruses may hang above furniture. A moved object that is let go in a place that isn't allowed goes back.
+- **Height**: coins, viruses and moving obstacles stay at the height where they are held. Chairs stand on the floor. Everything turns with the controller.
+- **Moving obstacle**: a 1.5 m line, shown while building. The whole line must fit and cross nothing. It moves from the start of the round, at 0.5 m per second.
+- **Coin order**: two buttons next to each other in the Manual menu, "Any order" (when the app opens) and "In order". The chosen one is yellow. "In order" opens a list of the three sizes that the clinician can rearrange. It stays until someone changes it or the app closes. The patient sees the order before the round, not during it. It is in the log (`coin_order`).
+- **Start**: as in Auto. The objects stay hidden until the countdown ends. If the patient is less than 40 cm from an object, only that object is shown and the countdown waits.
+- After B, pressing A goes back to building until the countdown starts. Going to the main menu before the round deletes the layout and logs nothing.
+- At least 1 coin and a room scan are needed. The layout is cleared after the round; saving comes with Preset (step 5).
+- Manual writes only the new logs, no old `RehabReport`.

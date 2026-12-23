@@ -13,6 +13,7 @@ namespace Soroka.Core
         {
             string text = $"Round {roundId} started. {c.mode} mode";
             if (c.mode == SessionMode.Auto) text += $", {c.difficulty} difficulty, {SideText(c.side)}";
+            if (c.mode == SessionMode.Manual) text += c.coinOrder.Matters ? $", coin order: {c.coinOrder.Describe(env)}" : ", coins in any order";
             text += $". In the room: {Count(env, RehabObjectType.Coin, "coin")}, {Count(env, RehabObjectType.Virus, "virus", "viruses")}, " +
                     $"{Count(env, RehabObjectType.Chair, "chair")}, {Count(env, RehabObjectType.MovingObstacle, "moving obstacle")}. ";
 
@@ -78,7 +79,7 @@ namespace Soroka.Core
             }
         }
 
-        private static string SizeText(ObjectSize size) => size == ObjectSize.Medium ? "regular" : LogNames.Of(size);
+        public static string SizeText(ObjectSize size) => size == ObjectSize.Medium ? "regular" : LogNames.Of(size);
 
         private static string PartText(BodyPart part)
         {

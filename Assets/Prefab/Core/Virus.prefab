@@ -84,7 +84,6 @@ GameObject:
   - component: {fileID: 2299170877072435784}
   - component: {fileID: 8863949461214337390}
   - component: {fileID: 277592121021403017}
-  - component: {fileID: 6239052997052242800}
   m_Layer: 12
   m_Name: Model
   m_TagString: Untagged
@@ -186,28 +185,6 @@ Animator:
   m_AllowConstantClipSamplingOptimization: 1
   m_KeepAnimatorStateOnDisable: 0
   m_WriteDefaultValuesOnDisable: 0
---- !u!195 &6239052997052242800
-NavMeshAgent:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 4851127328146516253}
-  m_Enabled: 0
-  m_AgentTypeID: 0
-  m_Radius: 0.13526115
-  m_Speed: 3.5
-  m_Acceleration: 8
-  avoidancePriority: 50
-  m_AngularSpeed: 120
-  m_StoppingDistance: 0
-  m_AutoTraverseOffMeshLink: 1
-  m_AutoBraking: 1
-  m_AutoRepath: 1
-  m_Height: 0.25734705
-  m_BaseOffset: 0.12867352
-  m_WalkableMask: 4294967295
-  m_ObstacleAvoidanceType: 4
 --- !u!1 &6643272075549740201
 GameObject:
   m_ObjectHideFlags: 0

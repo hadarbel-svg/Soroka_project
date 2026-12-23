@@ -22,6 +22,9 @@ namespace Soroka.Core
         public int virusCount;
         public int chairCount;
 
+        /// <summary>Manual mode only. In Auto the difficulty decides the order.</summary>
+        public CoinOrder coinOrder = CoinOrder.Any;
+
         public bool timerEnabled;
         public float timerSeconds;
 

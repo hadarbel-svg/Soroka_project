@@ -20,9 +20,11 @@ public class MenuController : MonoBehaviour
 
     public void ResetAndStayInSettings()
     {
-        // The new Auto mode: ends and saves a running round before the menu opens.
-        var autoMode = Object.FindFirstObjectByType<AutoMode>();
-        if (autoMode != null) autoMode.Stop();
+        // The new Auto and Manual modes: ends and saves a running round before the menu opens.
+        var flow = Object.FindFirstObjectByType<RoundFlow>();
+        if (flow != null) flow.Stop();
+        var manualMode = Object.FindFirstObjectByType<ManualMode>();
+        if (manualMode != null) manualMode.Stop();
 
         if (GameStateManager.Instance != null)
             GameStateManager.Instance.ResetGameWorld();
@@ -77,4 +79,4 @@ public class MenuController : MonoBehaviour
         if (settingsGroup != null) settingsGroup.SetActive(auto);
         if (manualPanel != null) manualPanel.SetActive(manual);
     }
-}
+}

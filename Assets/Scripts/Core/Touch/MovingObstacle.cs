@@ -12,6 +12,9 @@ namespace Soroka.Core
         [Tooltip("Metres per second.")]
         [SerializeField] private float speed = 0.5f;
 
+        /// <summary>Length of the whole line, in metres.</summary>
+        public float LineLength => lineLength;
+
         private RehabObject rehabObject;
         private Vector3 middle;
         private Vector3 direction;

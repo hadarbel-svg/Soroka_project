@@ -137,7 +137,7 @@ namespace Soroka.EditorTools
 
         private static void CreateShapeViewer(QuestPlayer player)
         {
-            Material material = CreateSeeThroughMaterial();
+            Material material = SeeThroughMaterial.LoadOrCreate(RehabPrefabBuilder.Folder + "/TouchShape.mat", new Color(0.1f, 0.7f, 1f, 0.35f));
             TouchShapeViewer viewer = new GameObject("Touch shapes").AddComponent<TouchShapeViewer>();
             SceneWiring.Set(viewer,
                 ("player", player),
@@ -155,29 +155,6 @@ namespace Soroka.EditorTools
             renderer.sharedMaterial = material;
             renderer.shadowCastingMode = ShadowCastingMode.Off;
             return shape.transform;
-        }
-
-        private static Material CreateSeeThroughMaterial()
-        {
-            const string path = RehabPrefabBuilder.Folder + "/TouchShape.mat";
-            Material material = AssetDatabase.LoadAssetAtPath<Material>(path);
-            if (material == null)
-            {
-                material = new Material(Shader.Find("Universal Render Pipeline/Unlit"));
-                AssetDatabase.CreateAsset(material, path);
-            }
-
-            // What the Inspector does when Surface Type is set to Transparent.
-            material.SetFloat("_Surface", 1f);
-            material.SetFloat("_SrcBlend", (float)BlendMode.SrcAlpha);
-            material.SetFloat("_DstBlend", (float)BlendMode.OneMinusSrcAlpha);
-            material.SetFloat("_ZWrite", 0f);
-            material.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
-            material.SetOverrideTag("RenderType", "Transparent");
-            material.renderQueue = (int)RenderQueue.Transparent;
-            material.SetColor("_BaseColor", new Color(0.1f, 0.7f, 1f, 0.35f));
-            EditorUtility.SetDirty(material);
-            return material;
         }
     }
 }

@@ -194,6 +194,8 @@ namespace Soroka.Core
                         $";asked_coins={c.coinCount};asked_viruses={c.virusCount};asked_chairs={c.chairCount}";
             }
 
+            if (c.mode == SessionMode.Manual) text += ";coin_order=" + c.coinOrder.ToLogText();
+
             // Counts of the objects really in the room, which can be fewer than the clinician asked for.
             text += $";coins={environment.CountOf(RehabObjectType.Coin)}" +
                     $";viruses={environment.CountOf(RehabObjectType.Virus)}" +

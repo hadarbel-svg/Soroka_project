@@ -68,6 +68,22 @@ namespace Soroka.Core
         /// <summary>From the pivot of this kind of object to its furthest part, seen from above, in metres.</summary>
         public float FootprintOf(RehabObjectType type, ObjectSize size) => PrefabFor(type, size).FootprintRadius;
 
+        /// <summary>Length of the line of a moving obstacle, in metres.</summary>
+        public float ObstacleLine => movingObstacle.GetComponent<MovingObstacle>().LineLength;
+
+        /// <summary>
+        /// A copy that is not part of a round: it stands still and nothing can touch it. For building in Manual mode.
+        /// Whoever asks for it also destroys it.
+        /// </summary>
+        public GameObject CreateCopy(RehabObjectType type, ObjectSize size, Transform parent)
+        {
+            GameObject copy = Instantiate(PrefabFor(type, size), parent).gameObject;
+            foreach (MovingObstacle m in copy.GetComponentsInChildren<MovingObstacle>()) m.enabled = false;
+            foreach (Animator a in copy.GetComponentsInChildren<Animator>()) a.enabled = false;
+            foreach (Animation a in copy.GetComponentsInChildren<Animation>()) a.enabled = false;
+            return copy;
+        }
+
         /// <summary>True when no object of this environment would start on the player.</summary>
         public bool IsClearOf(Vector3 head, EnvironmentData environment)
         {

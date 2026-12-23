@@ -18,6 +18,20 @@ namespace Soroka.EditorTools
             settings.ApplyModifiedPropertiesWithoutUndo();
         }
 
+        /// <summary>Fills an Inspector list with these objects.</summary>
+        public static void SetList(Object target, string field, params Object[] values)
+        {
+            var settings = new SerializedObject(target);
+            SerializedProperty list = Find(settings, field);
+            list.arraySize = values.Length;
+            for (int i = 0; i < values.Length; i++)
+            {
+                if (values[i] == null) throw new InvalidOperationException($"{target.GetType().Name}.{field}[{i}] would be left empty.");
+                list.GetArrayElementAtIndex(i).objectReferenceValue = values[i];
+            }
+            settings.ApplyModifiedPropertiesWithoutUndo();
+        }
+
         public static void SetNumber(Object target, params (string field, int value)[] fields)
         {
             var settings = new SerializedObject(target);

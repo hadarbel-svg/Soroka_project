@@ -47,22 +47,22 @@ namespace Soroka.Core
             if (corners.Count >= 3) safeArea = Copy(corners);
         }
 
-        /// <summary>True when a circle around this point is on the floor, inside the safety boundary, and touches no wall and no furniture.</summary>
-        public bool IsFree(Vector2 point, float radius)
+        /// <summary>True when a circle around this point is on the floor, inside the safety boundary, and touches no wall. Furniture does not matter.</summary>
+        public bool IsOnFloor(Vector2 point, float radius)
         {
             if (safeArea != null && !Contains(safeArea, point, radius)) return false;
 
-            bool onFloor = false;
             foreach (Vector2[] floor in floors)
             {
-                if (Contains(floor, point, radius))
-                {
-                    onFloor = true;
-                    break;
-                }
+                if (Contains(floor, point, radius)) return true;
             }
-            if (!onFloor) return false;
+            return false;
+        }
 
+        /// <summary>As IsOnFloor, and the circle also touches no furniture.</summary>
+        public bool IsFree(Vector2 point, float radius)
+        {
+            if (!IsOnFloor(point, radius)) return false;
             foreach (Vector2[] item in furniture)
             {
                 if (IsInside(item, point) || DistanceToEdge(item, point) < radius) return false;

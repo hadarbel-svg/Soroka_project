@@ -93,7 +93,7 @@ Why separate files: every row in a file has the same meaning, so analysis needs 
 - **Soroka > 1. Create touch test scene** makes the new prefabs (`Assets/Prefab/Core/`) from the old models, and `Assets/Scenes/TouchTest.unity`. Run it again after changing the prefab or scene code, and do not edit those files by hand: they are overwritten.
 - **Soroka > 2. Build and run touch test on headset** installs a separate app, `SorokaRehabTest`, next to the game.
 - When the headset corrects the patient's position with a jump (for example after it was taken off and put on), whatever touches at that moment does not count until the patient moves away (`TouchRules.IsJump`).
-- The game uses this in Auto mode since step 3. Manual and Preset still use the old code.
+- The game uses this in Auto mode since step 3 and in Manual mode since step 4. Preset still uses the old code.
 
 ## Auto mode on the new core (step 3)
 | Script in `Assets/Scripts/` | What it does |
@@ -103,13 +103,29 @@ Why separate files: every row in a file has the same meaning, so analysis needs 
 | `Core/Auto/RoomShape`, `ReachMap` | The floor and furniture seen from above, and where the patient can walk |
 | `Core/Auto/ReadyCheck` | Bare hand raised, then a 5-second countdown; starts over when the headset is taken off or the head moves far |
 | `Quest/QuestRoom` | Reads the room scan and puts the room anchor on the scanned floor |
-| `New/AutoMode` | Connects the current menus to the new core and shows simple messages. Replaced by the display layer in step 7 |
+| `New/AutoMode` | Connects the current settings menu to the generator. Since step 4 the messages, countdown and score line are in `New/RoundFlow` |
 
-- **Soroka > 3. Add new Auto mode to the game scene** adds the object `Auto mode (new)` to `NM.unity`, puts `QuestPlayer` on the camera rig, and connects the Start button to `AutoMode.PressStart`. It can be run again; save the scene afterwards.
+- **Soroka > 3. Add new Auto and Manual modes to the game scene** adds the object `Game modes (new)` to `NM.unity`, puts `QuestPlayer` on the camera rig, and connects the Start and Play buttons. It can be run again; save the scene afterwards. It rebuilds that object, so do not add anything to it by hand.
 - `SpawnerManager` stays in the scene until step 6, but only remembers the chosen side and difficulty.
-- `MenuController.ResetAndStayInSettings` calls `AutoMode.Stop`, so every way back to a menu ends and saves the round.
-- Auto no longer writes `RehabReport`. The old `KinematicLog` still runs, because Manual and Preset use it.
+- `MenuController.ResetAndStayInSettings` calls `RoundFlow.Stop` and `ManualMode.Stop`, so every way back to a menu ends and saves the round.
+- Auto and Manual no longer write `RehabReport`. The old `KinematicLog` still runs, because Preset uses it.
 - The room anchor is the scanned floor's own position and direction, so positions stay comparable until the room is scanned again.
+
+## Manual mode on the new core (step 4)
+| Script in `Assets/Scripts/` | What it does |
+|---|---|
+| `Core/Manual/ManualBuilder` | The layout being built, and where objects may stand in the room. Has automatic tests |
+| `Core/Manual/ManualRules` | The kinds of objects and the numbers for building |
+| `Core/Manual/BuildCopy` | What the clinician sees: the preview and the placed objects. Compares real shapes for overlap |
+| `Core/Data/CoinOrder` | Any order, or the order of the sizes. Has automatic tests |
+| `New/RoundFlow` | Shared by Auto and Manual: hand-over, countdown, score line, result, stop button. A mode only implements `IRoundMode` |
+| `New/TextInView` | Keeps a text in view: the score line and the building help |
+| `New/ManualMode` | Reads the controllers while building, and the coin order buttons of the menu |
+
+- Menu command 3 hides the chair + and - row of the Manual menu and puts `Coin order (new)` in its place.
+- Controller positions come from `QuestPlayer.TryGetController` (the rig's controller anchors, in world space).
+- The old `ManualModeManager` stays in the scene until step 6, but the Play button no longer calls it.
+- In Manual mode the `details` of `round_start` hold `coin_order`: `any`, or for example `small>big>medium`.
 
 ## Migration plan (each step = one branch, tested on the headset)
 0. Tag the current state `before-refactor`.

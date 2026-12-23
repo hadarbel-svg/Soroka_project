@@ -97,6 +97,7 @@ namespace Soroka.EditorTools
         private static void RemoveOldBehaviour(GameObject model)
         {
             foreach (MonoBehaviour b in model.GetComponentsInChildren<MonoBehaviour>(true)) Object.DestroyImmediate(b);
+            PrefabCleanup.RemoveAgents(model);
             foreach (Rigidbody b in model.GetComponentsInChildren<Rigidbody>(true)) Object.DestroyImmediate(b);
             foreach (Collider c in model.GetComponentsInChildren<Collider>(true))
             {
