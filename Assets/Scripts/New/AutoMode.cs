@@ -1,11 +1,10 @@
-using System;
 using Soroka.Core;
 using Soroka.Quest;
 using UnityEngine;
 
 /// <summary>
 /// Auto mode on the new core: reads the current settings menu and lets AutoGenerator choose the objects.
-/// RoundFlow does the rest. It is in this folder, not in Core, because it uses the old menu scripts.
+/// RoundFlow does the rest. It is in this folder, not in Core, because it uses the current menu scripts.
 /// </summary>
 public class AutoMode : MonoBehaviour, IRoundMode
 {
@@ -15,8 +14,7 @@ public class AutoMode : MonoBehaviour, IRoundMode
     [SerializeField] private QuestRoom room;
 
     [Header("Current menus")]
-    [Tooltip("Still remembers the chosen side and difficulty. It no longer runs the game.")]
-    [SerializeField] private SpawnerManager oldSettings;
+    [SerializeField] private AutoChoices choices;
     [SerializeField] private RowCounterController coins;
     [SerializeField] private RowCounterController viruses;
     [SerializeField] private RowCounterController chairs;
@@ -91,32 +89,10 @@ public class AutoMode : MonoBehaviour, IRoundMode
     private SessionConfig ReadMenus() => new SessionConfig
     {
         mode = SessionMode.Auto,
-        side = SideFrom(oldSettings.currentSide),
-        difficulty = DifficultyFrom(oldSettings.currentDifficulty),
+        side = choices.Side,
+        difficulty = choices.Difficulty,
         coinCount = coins.currentNumber,
         virusCount = viruses.currentNumber,
         chairCount = chairs.currentNumber
     };
-
-    private static PlaySide SideFrom(SideSelection side)
-    {
-        switch (side)
-        {
-            case SideSelection.Left: return PlaySide.Left;
-            case SideSelection.Right: return PlaySide.Right;
-            case SideSelection.Both: return PlaySide.Both;
-            default: throw new ArgumentOutOfRangeException(nameof(side), side, null);
-        }
-    }
-
-    private static Difficulty DifficultyFrom(DifficultyLevel level)
-    {
-        switch (level)
-        {
-            case DifficultyLevel.Easy: return Difficulty.Easy;
-            case DifficultyLevel.Medium: return Difficulty.Medium;
-            case DifficultyLevel.Hard: return Difficulty.Hard;
-            default: throw new ArgumentOutOfRangeException(nameof(level), level, null);
-        }
-    }
 }

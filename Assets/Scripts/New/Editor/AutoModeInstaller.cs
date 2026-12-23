@@ -7,13 +7,14 @@ using TMPro;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.Events;
 using UnityEngine.SceneManagement;
 using Object = UnityEngine.Object;
 
 /// <summary>
 /// Menu command that adds the new Auto, Manual and Preset modes to the game scene and connects their buttons.
 /// It can be run again at any time. It does not save: Hadar checks the scene and saves it.
-/// It is in this folder, not in Scripts/Editor, because it uses the old menu scripts.
+/// It is in this folder, not in Scripts/Editor, because it uses the current menu scripts.
 /// </summary>
 internal static class AutoModeInstaller
 {
@@ -58,16 +59,11 @@ internal static class AutoModeInstaller
 
     private static void AddTo(Scene scene)
     {
-        SpawnerManager old = Only<SpawnerManager>();
         MenuController menu = Only<MenuController>();
         OVRCameraRig rig = Only<OVRCameraRig>();
-        ManualModeManager oldManual = Only<ManualModeManager>();
-        SerializedProperty startCall = FindCall("Auto", (target, method) =>
-            target == old && method == nameof(SpawnerManager.StartGame) || target is AutoMode && method == nameof(AutoMode.PressStart));
-        SerializedProperty playCall = FindCall("Manual", (target, method) =>
-            target == oldManual && method == nameof(ManualModeManager.StartGame) || target is ManualMode && method == nameof(ManualMode.PressPlay));
-        SerializedProperty presetsCall = FindCall("Preset", (target, method) =>
-            target is PresetRehabManager && method == nameof(PresetRehabManager.StartPresetSequence) || target is PresetMode && method == nameof(PresetMode.PressPresets));
+        SerializedProperty startCall = FindCall<AutoMode>(nameof(AutoMode.PressStart));
+        SerializedProperty playCall = FindCall<ManualMode>(nameof(ManualMode.PressPlay));
+        SerializedProperty presetsCall = FindCall<PresetMode>(nameof(PresetMode.PressPresets));
 
         foreach (string prefab in CoinPrefabs) CoinShape.MakePrefabRound(PrefabFolder + prefab + ".prefab");
         foreach (string prefab in ObjectPrefabs) PrefabCleanup.RemoveAgentsFromPrefab(PrefabFolder + prefab + ".prefab");
@@ -104,11 +100,22 @@ internal static class AutoModeInstaller
         SceneWiring.Set(flow, ("sessionManager", session), ("logging", logging), ("player", player), ("room", room),
             ("text", CreateText("Message", game.transform, 1.4f, 0.8f, 0.6f)), ("menu", menu));
 
+        // The names of the holders say nothing. The texts next to them are in another part of the menu.
+        AutoChoices choices = game.AddComponent<AutoChoices>();
+        SceneWiring.Set(choices,
+            ("leftButton", ConnectChoice(menu, "Side/GameObject (3)", choices, nameof(AutoChoices.ChooseLeft))),
+            ("bothButton", ConnectChoice(menu, "Side/GameObject", choices, nameof(AutoChoices.ChooseBoth))),
+            ("rightButton", ConnectChoice(menu, "Side/GameObject (4)", choices, nameof(AutoChoices.ChooseRight))),
+            ("easyButton", ConnectChoice(menu, "Difficulty/GameObject", choices, nameof(AutoChoices.ChooseEasy))),
+            ("mediumButton", ConnectChoice(menu, "Difficulty/GameObject (3)", choices, nameof(AutoChoices.ChooseMedium))),
+            ("hardButton", ConnectChoice(menu, "Difficulty/GameObject (4)", choices, nameof(AutoChoices.ChooseHard))),
+            ("startButton", Cube(InAutoMenu(menu, "playing/start").gameObject)),
+            ("menuButton", Cube(InAutoMenu(menu, "playing/menu").gameObject)));
+
         AutoMode auto = game.AddComponent<AutoMode>();
         SceneWiring.Set(auto,
-            ("flow", flow), ("spawner", spawner), ("room", room), ("oldSettings", old), ("menu", menu),
-            ("coins", CounterFor(old.coinCountText, "coins")), ("viruses", CounterFor(old.virusCountText, "viruses")),
-            ("chairs", CounterFor(old.chairCountText, "chairs")),
+            ("flow", flow), ("spawner", spawner), ("room", room), ("choices", choices), ("menu", menu),
+            ("coins", Counter(menu, "coins")), ("viruses", Counter(menu, "virus")), ("chairs", Counter(menu, "chair")),
             ("mainMenu", menu.mainMenuPanel), ("settingsMenu", menu.settingsGroup));
         Connect(startCall, auto, nameof(AutoMode.PressStart));
 
@@ -128,8 +135,8 @@ internal static class AutoModeInstaller
         SceneWiring.Set(manual,
             ("flow", flow), ("room", room), ("layouts", layouts), ("menu", menu),
             ("mainMenu", menu.mainMenuPanel), ("manualMenu", menu.manualPanel));
-        ConnectPlay(playCall, manual);
-        AddCoinOrder(menu.manualPanel, oldManual, playCall, manual);
+        Connect(playCall, manual, nameof(ManualMode.PressPlay));
+        AddCoinOrder(menu.manualPanel, playCall, manual);
 
         PresetMode preset = game.AddComponent<PresetMode>();
         SceneWiring.Set(preset,
@@ -141,8 +148,8 @@ internal static class AutoModeInstaller
 
     // ---------- Buttons ----------
 
-    /// <summary>The line in a button's "When Select" list that starts a mode, old or new.</summary>
-    private static SerializedProperty FindCall(string mode, Func<Object, string, bool> starts)
+    /// <summary>The line in a button's "When Select" list that calls this method.</summary>
+    private static SerializedProperty FindCall<T>(string method) where T : MonoBehaviour
     {
         SerializedProperty found = null;
         foreach (MonoBehaviour script in Object.FindObjectsByType<MonoBehaviour>(FindObjectsInactive.Include, FindObjectsSortMode.None))
@@ -152,12 +159,13 @@ internal static class AutoModeInstaller
             for (int i = 0; i < calls.arraySize; i++)
             {
                 SerializedProperty call = calls.GetArrayElementAtIndex(i);
-                if (!starts(call.FindPropertyRelative("m_Target").objectReferenceValue, call.FindPropertyRelative("m_MethodName").stringValue)) continue;
-                if (found != null) throw new InvalidOperationException($"More than one button starts {mode} mode.");
+                if (!(call.FindPropertyRelative("m_Target").objectReferenceValue is T)) continue;
+                if (call.FindPropertyRelative("m_MethodName").stringValue != method) continue;
+                if (found != null) throw new InvalidOperationException($"More than one button calls {typeof(T).Name}.{method}.");
                 found = call;
             }
         }
-        return found ?? throw new InvalidOperationException($"No button that starts {mode} mode was found.");
+        return found ?? throw new InvalidOperationException($"No button that calls {typeof(T).Name}.{method} was found.");
     }
 
     private static void Connect(SerializedProperty call, MonoBehaviour target, string method)
@@ -165,38 +173,38 @@ internal static class AutoModeInstaller
         call.FindPropertyRelative("m_Target").objectReferenceValue = target;
         call.FindPropertyRelative("m_TargetAssemblyTypeName").stringValue = target.GetType().Name + ", Assembly-CSharp";
         call.FindPropertyRelative("m_MethodName").stringValue = method;
+        call.FindPropertyRelative("m_Mode").intValue = (int)PersistentListenerMode.Void; // The method gets no value from the button.
         call.serializedObject.ApplyModifiedPropertiesWithoutUndo();
     }
 
-    /// <summary>The Play button called several old methods. Now it only calls the new mode.</summary>
-    private static void ConnectPlay(SerializedProperty playCall, ManualMode manual)
+    /// <summary>Makes a button of the Auto menu call only this method. Returns its visible cube.</summary>
+    private static Renderer ConnectChoice(MenuController menu, string path, MonoBehaviour target, string method)
     {
-        Connect(playCall, manual, nameof(ManualMode.PressPlay));
-        SerializedProperty calls = playCall.serializedObject.FindProperty(ButtonCalls);
-        for (int i = calls.arraySize - 1; i >= 0; i--)
-        {
-            if (calls.GetArrayElementAtIndex(i).FindPropertyRelative("m_Target").objectReferenceValue != manual) calls.DeleteArrayElementAtIndex(i);
-        }
-        calls.serializedObject.ApplyModifiedPropertiesWithoutUndo();
+        GameObject button = InAutoMenu(menu, path).gameObject;
+        SerializedProperty calls = button.GetComponentsInChildren<MonoBehaviour>(true)
+            .Select(script => new SerializedObject(script).FindProperty(ButtonCalls))
+            .FirstOrDefault(list => list != null && list.arraySize > 0);
+        if (calls == null) throw new InvalidOperationException($"The button '{path}' of the Auto menu does nothing when it is pressed.");
+
+        calls.arraySize = 1;
+        Connect(calls.GetArrayElementAtIndex(0), target, method);
+        return Cube(button);
+    }
+
+    private static Transform InAutoMenu(MenuController menu, string path)
+    {
+        Transform part = menu.settingsGroup.transform.Find(path);
+        return part != null ? part : throw new InvalidOperationException($"The Auto menu has no part '{path}'.");
     }
 
     /// <summary>
-    /// Replaces the chair + and - row of the Manual menu with the two coin order buttons and their list.
+    /// Adds the two coin order buttons and their list to the Manual menu.
     /// The new buttons are copies of the Play button. Sizes and places are in the menu's own units (1 = 5 cm).
     /// </summary>
-    private static void AddCoinOrder(GameObject panel, ManualModeManager oldManual, SerializedProperty playCall, ManualMode manual)
+    private static void AddCoinOrder(GameObject panel, SerializedProperty playCall, ManualMode manual)
     {
-        TMP_Text[] labels = panel.GetComponentsInChildren<TextMeshProUGUI>(true);
-        TMP_Text playLabel = labels.FirstOrDefault(l => l.text.Trim() == "play");
-        TMP_Text chairLabel = labels.FirstOrDefault(l => l.text.Trim() == "chair");
-        RowCounterController chairRow = panel.GetComponentInChildren<RowCounterController>(true);
-        if (playLabel == null || chairLabel == null || chairRow == null) throw new InvalidOperationException("The Manual menu does not look as expected.");
-
-        chairRow.gameObject.SetActive(false);
-        foreach (TMP_Text label in labels)
-        {
-            if (label == chairLabel || label == oldManual.chairCountText || label.text.Trim() == "+" || label.text.Trim() == "-") label.gameObject.SetActive(false);
-        }
+        TMP_Text playLabel = panel.GetComponentsInChildren<TextMeshProUGUI>(true).FirstOrDefault(l => l.text.Trim() == "play");
+        if (playLabel == null) throw new InvalidOperationException("The Manual menu does not look as expected.");
 
         Transform earlier = panel.transform.Find(OrderName);
         if (earlier != null) Object.DestroyImmediate(earlier.gameObject);
@@ -206,7 +214,7 @@ internal static class AutoModeInstaller
         Transform playButton = ((MonoBehaviour)playCall.serializedObject.targetObject).transform.parent;
         float depth = panel.transform.InverseTransformPoint(playButton.position).z;
 
-        MenuText("Title", order, new Vector3(1f, 2.2f, depth), 4f, chairLabel).text = "Coin order";
+        MenuText("Title", order, new Vector3(1f, 2.2f, depth), 4f, playLabel).text = "Coin order";
         GameObject anyOrder = Button(order, new Vector3(-0.05f, 1.2f, depth), 1.9f, nameof(ManualMode.PressAnyOrder));
         GameObject inOrder = Button(order, new Vector3(2.05f, 1.2f, depth), 1.9f, nameof(ManualMode.PressInOrder));
         TextMeshPro anyText = MenuText("Any order text", order, new Vector3(-0.05f, 1.2f, depth), 1.9f, playLabel);
@@ -218,7 +226,7 @@ internal static class AutoModeInstaller
         for (int i = 0; i < rows.Length; i++)
         {
             float y = 1.2f - 1.2f * i;
-            rows[i] = MenuText($"Row {i + 1}", list, new Vector3(5.4f, y, depth), 3f, chairLabel);
+            rows[i] = MenuText($"Row {i + 1}", list, new Vector3(5.4f, y, depth), 3f, playLabel);
             if (i == 0) continue;
             Button(list, new Vector3(7.8f, y, depth), 1.4f, i == 1 ? nameof(ManualMode.MoveSecondUp) : nameof(ManualMode.MoveThirdUp));
             MenuText("Up text", list, new Vector3(7.8f, y, depth), 1.4f, playLabel).text = "up";
@@ -321,12 +329,11 @@ internal static class AutoModeInstaller
         return hand;
     }
 
-    private static RowCounterController CounterFor(TMP_Text number, string what)
-    {
-        RowCounterController[] all = Object.FindObjectsByType<RowCounterController>(FindObjectsInactive.Include, FindObjectsSortMode.None);
-        RowCounterController counter = number == null ? null : all.FirstOrDefault(c => c.numberText == number);
-        return counter != null ? counter : throw new InvalidOperationException($"The + and - buttons for {what} were not found.");
-    }
+    /// <summary>The + and - buttons in this row of the Auto menu.</summary>
+    private static RowCounterController Counter(MenuController menu, string row)
+        => InAutoMenu(menu, row).TryGetComponent(out RowCounterController counter)
+            ? counter
+            : throw new InvalidOperationException($"The + and - buttons for {row} were not found.");
 
     private static RehabObject Prefab(string name)
     {

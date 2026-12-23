@@ -1,3 +1,4 @@
+using System;
 using Soroka.Core;
 using Soroka.Quest;
 using Soroka.TestScene;
@@ -7,14 +8,18 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.SceneManagement;
+using Object = UnityEngine.Object;
 
 namespace Soroka.EditorTools
 {
-    /// <summary>Menu command that creates the new prefabs and the touch test scene. It can be run again at any time.</summary>
+    /// <summary>Menu command that creates the touch test scene with the objects in Prefab/Core. It can be run again at any time.</summary>
     internal static class TouchTestSceneBuilder
     {
         public const string ScenePath = "Assets/Scenes/TouchTest.unity";
 
+        private const string PrefabFolder = "Assets/Prefab/Core/";
+        // This sound has an unclear file name, so it is found by its id.
+        private const string SuccessSoundId = "5b788051a1cf2fa47b3748f50a2cb91c";
         private const string MetaPrefabs = "Packages/com.meta.xr.sdk.core/Prefabs/";
 
         [MenuItem("Soroka/1. Create touch test scene")]
@@ -27,17 +32,16 @@ namespace Soroka.EditorTools
             }
             if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
 
-            // The scene comes first: opening a scene unloads unused assets, which would empty the links to new prefabs.
             Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
-            Fill(RehabPrefabBuilder.BuildAll());
+            Fill();
             EditorSceneManager.SaveScene(scene, ScenePath);
             AssetDatabase.SaveAssets();
 
             Debug.Log($"[Soroka] The touch test scene is ready: {ScenePath}");
-            EditorUtility.DisplayDialog("Soroka", "The touch test scene and its prefabs are ready.", "OK");
+            EditorUtility.DisplayDialog("Soroka", "The touch test scene is ready.", "OK");
         }
 
-        private static void Fill(RehabPrefabBuilder.Prefabs prefabs)
+        private static void Fill()
         {
             var light = new GameObject("Light").AddComponent<Light>();
             light.type = LightType.Directional;
@@ -54,14 +58,14 @@ namespace Soroka.EditorTools
             ObjectSpawner spawner = game.AddComponent<ObjectSpawner>();
             SceneWiring.Set(spawner,
                 ("sessionManager", session), ("roomAnchor", anchor),
-                ("smallCoin", prefabs.SmallCoin), ("regularCoin", prefabs.RegularCoin), ("bigCoin", prefabs.BigCoin),
-                ("virus", prefabs.Virus), ("chair", prefabs.Chair), ("movingObstacle", prefabs.MovingObstacle));
+                ("smallCoin", ObjectPrefab("CoinSmall")), ("regularCoin", ObjectPrefab("CoinRegular")), ("bigCoin", ObjectPrefab("CoinBig")),
+                ("virus", ObjectPrefab("Virus")), ("chair", ObjectPrefab("Chair")), ("movingObstacle", ObjectPrefab("MovingObstacle")));
 
             TouchDetector detector = game.AddComponent<TouchDetector>();
             SceneWiring.Set(detector, ("sessionManager", session), ("spawner", spawner), ("player", player.gameObject));
 
             AudioSource startSound = game.AddComponent<AudioSource>();
-            startSound.clip = RehabPrefabBuilder.SuccessSound;
+            startSound.clip = Load<AudioClip>(AssetDatabase.GUIDToAssetPath(SuccessSoundId));
             startSound.playOnAwake = false;
             startSound.spatialBlend = 0f;
 
@@ -73,10 +77,18 @@ namespace Soroka.EditorTools
             CreateShapeViewer(player);
         }
 
+        private static RehabObject ObjectPrefab(string name) => Load<RehabObject>(PrefabFolder + name + ".prefab");
+
+        private static T Load<T>(string path) where T : Object
+        {
+            T asset = AssetDatabase.LoadAssetAtPath<T>(path);
+            return asset != null ? asset : throw new InvalidOperationException($"'{path}' is missing.");
+        }
+
         private static QuestPlayer CreatePlayer(Transform anchor)
         {
             var rig = (GameObject)PrefabUtility.InstantiatePrefab(
-                RehabPrefabBuilder.Load<GameObject>(MetaPrefabs + "OVRCameraRig.prefab"));
+                Load<GameObject>(MetaPrefabs + "OVRCameraRig.prefab"));
 
             // The same settings as the camera rig in NM.unity, but without asking for the room scan or the cameras.
             SceneWiring.SetNumber(rig.GetComponent<OVRManager>(),
@@ -109,7 +121,7 @@ namespace Soroka.EditorTools
             OVRPlugin.SkeletonType skeleton, OVRPlugin.MeshType mesh)
         {
             var hand = (GameObject)PrefabUtility.InstantiatePrefab(
-                RehabPrefabBuilder.Load<GameObject>(MetaPrefabs + "OVRHandPrefab.prefab"),
+                Load<GameObject>(MetaPrefabs + "OVRHandPrefab.prefab"),
                 rig.transform.Find("TrackingSpace/" + anchorName));
             // Unpacked, so the types below are always saved. The SDK changes the loaded prefab's types in memory,
             // and Unity then skips the left hand's values because they look the same as the prefab's.
@@ -137,7 +149,7 @@ namespace Soroka.EditorTools
 
         private static void CreateShapeViewer(QuestPlayer player)
         {
-            Material material = SeeThroughMaterial.LoadOrCreate(RehabPrefabBuilder.Folder + "/TouchShape.mat", new Color(0.1f, 0.7f, 1f, 0.35f));
+            Material material = SeeThroughMaterial.LoadOrCreate(PrefabFolder + "TouchShape.mat", new Color(0.1f, 0.7f, 1f, 0.35f));
             TouchShapeViewer viewer = new GameObject("Touch shapes").AddComponent<TouchShapeViewer>();
             SceneWiring.Set(viewer,
                 ("player", player),

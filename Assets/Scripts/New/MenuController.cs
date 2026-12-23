@@ -1,11 +1,8 @@
-// Use English for comments in the code
 using UnityEngine;
 
+/// <summary>Switches between the main menu, the Auto menu and the Manual menu.</summary>
 public class MenuController : MonoBehaviour
 {
-    [Header("Manager References")]
-    public ManualModeManager manualModeManager;
-
     [Header("Main UI Panels")]
     public GameObject mainMenuPanel;
     public GameObject settingsGroup;
@@ -18,32 +15,17 @@ public class MenuController : MonoBehaviour
     [Header("Visual Effects")]
     public GameObject effectMeshObject;
 
+    /// <summary>Ends and saves a running round, and closes an open layout, before a menu opens.</summary>
     public void ResetAndStayInSettings()
     {
-        // The new modes: ends and saves a running round before the menu opens.
-        var flow = Object.FindFirstObjectByType<RoundFlow>();
+        var flow = FindFirstObjectByType<RoundFlow>();
         if (flow != null) flow.Stop();
-        var layouts = Object.FindFirstObjectByType<LayoutMenus>();
+        var layouts = FindFirstObjectByType<LayoutMenus>();
         if (layouts != null) layouts.Close();
-        var presetMode = Object.FindFirstObjectByType<PresetMode>();
+        var presetMode = FindFirstObjectByType<PresetMode>();
         if (presetMode != null) presetMode.Stop();
 
-        if (GameStateManager.Instance != null)
-            GameStateManager.Instance.ResetGameWorld();
-
-        if (manualModeManager != null)
-            manualModeManager.ResetPlacementData();
-
         if (effectMeshObject != null) effectMeshObject.SetActive(false);
-
-        TargetObject.CanCollect = false;
-
-        // Reset spawner placement data if active
-        var spawnerManager = Object.FindFirstObjectByType<SpawnerManager>();
-        if (spawnerManager != null)
-        {
-            spawnerManager.ResetPlacementData();
-        }
     }
 
     public void ResetAndGoToMainMenu()
@@ -57,9 +39,6 @@ public class MenuController : MonoBehaviour
 
     public void GoToAutoSettings()
     {
-        if (GameStateManager.Instance != null)
-            GameStateManager.Instance.selectedMode = GameMode.Automatic;
-
         SetPanelState(false, true, false);
         if (autoBubble != null) autoBubble.SetActive(true);
         if (manualBubble != null) manualBubble.SetActive(false);
@@ -67,9 +46,6 @@ public class MenuController : MonoBehaviour
 
     public void GoToManualSettings()
     {
-        if (GameStateManager.Instance != null)
-            GameStateManager.Instance.selectedMode = GameMode.Manual;
-
         SetPanelState(false, false, true);
         if (manualBubble != null) manualBubble.SetActive(true);
         if (autoBubble != null) autoBubble.SetActive(false);
@@ -81,4 +57,4 @@ public class MenuController : MonoBehaviour
         if (settingsGroup != null) settingsGroup.SetActive(auto);
         if (manualPanel != null) manualPanel.SetActive(manual);
     }
-}
+}
