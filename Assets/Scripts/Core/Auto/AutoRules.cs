@@ -22,6 +22,15 @@ namespace Soroka.Core
         /// <summary>How far in front of the body a patient can reach, in metres.</summary>
         public const float ArmReach = 0.50f;
 
+        /// <summary>
+        /// No bare hand may be raised for this long before a raised hand counts, in seconds.
+        /// Otherwise the hands that put the headset on would start the countdown.
+        /// </summary>
+        public const double HandsDownSeconds = 1.0;
+
+        /// <summary>A head that moves this far during the countdown starts it over, in metres. Taking the headset off does this too.</summary>
+        public const float CountdownHeadMove = 0.40f;
+
         /// <summary>Countdown after the patient raised a bare hand, in seconds.</summary>
         public const double CountdownSeconds = 5.0;
 

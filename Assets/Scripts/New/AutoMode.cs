@@ -108,11 +108,7 @@ public class AutoMode : MonoBehaviour
     // After Update, so the head and hands already have this frame's positions.
     private void LateUpdate()
     {
-        if (IsStopHeld())
-        {
-            menu.ResetAndGoToMainMenu(); // This also calls Stop.
-            return;
-        }
+        if (HandleStopButton()) return;
 
         if (stage == Stage.WaitingForPatient) WaitForPatient();
         else if (stage == Stage.Playing)
@@ -137,22 +133,41 @@ public class AutoMode : MonoBehaviour
     }
 
     /// <summary>
-    /// Y on the left controller, held for 2 seconds. A simple way out until the End button of step 7.
-    /// The old game does not use Y.
+    /// Y on the left or B on the right controller, held for 2 seconds, ends and saves the round.
+    /// A simple way out until the End button of step 7. Returns true while the button is held.
     /// </summary>
-    private bool IsStopHeld()
+    private bool HandleStopButton()
     {
         bool held = (stage == Stage.WaitingForPatient || stage == Stage.Playing) &&
-                    OVRInput.Get(OVRInput.Button.Four, OVRInput.Controller.LTouch);
-        if (!held) stopHeldSince = float.PositiveInfinity;
-        else if (float.IsPositiveInfinity(stopHeldSince)) stopHeldSince = Time.time;
-        else if (Time.time - stopHeldSince >= HoldToStopSeconds)
+                    (IsTopButtonDown(OVRInput.Controller.LTouch) || IsTopButtonDown(OVRInput.Controller.RTouch));
+        bool wasHeld = !float.IsPositiveInfinity(stopHeldSince);
+        if (!held)
+        {
+            if (!wasHeld) return false;
+            stopHeldSince = float.PositiveInfinity;
+            if (stage == Stage.Playing) ShowScore();
+            return false;
+        }
+
+        if (!wasHeld)
+        {
+            stopHeldSince = Time.time;
+            ready.Restart();
+            text.text = "Keep holding to stop the round...";
+        }
+        ShowInFront(MessageDistance, 0f);
+
+        if (Time.time - stopHeldSince >= HoldToStopSeconds)
         {
             stopHeldSince = float.PositiveInfinity;
-            return true;
+            menu.ResetAndGoToMainMenu(); // This also calls Stop.
         }
-        return false;
+        return true;
     }
+
+    // Asked for one controller, Meta calls its upper button "Two": Y on the left, B on the right.
+    private static bool IsTopButtonDown(OVRInput.Controller controller)
+        => OVRInput.IsControllerConnected(controller) && OVRInput.Get(OVRInput.Button.Two, controller);
 
     private SessionConfig ReadMenus() => new SessionConfig
     {
@@ -167,12 +182,14 @@ public class AutoMode : MonoBehaviour
     private void WaitForPatient()
     {
         double now = Time.timeAsDouble;
-        bool begin = ready.Update(player.IsHeadsetWorn, player.IsBareHandRaised(), now);
+        player.TryGetHead(out Vector3 head, out _);
+        bool begin = ready.Update(player.IsHeadsetWorn, player.IsBareHandRaised(), head, now);
 
         text.text = ready.IsCountingDown
             ? $"Look straight ahead.\n<size=200%>{ready.SecondsLeft(now)}</size>"
+            : ready.MustLowerHands ? "Lower both hands first, then raise one."
             : "Put the controllers down and give the headset to the patient.\n\nPatient: look straight ahead and raise a hand." +
-              "\n\n<size=60%>To stop at any time: hold Y on the left controller for 2 seconds." +
+              "\n\n<size=60%>To stop at any time: hold Y or B on a controller for 2 seconds." +
               (hasSafeArea ? "" : "\nNo safety boundary was found. Objects can appear anywhere in the scanned room.") + "</size>";
         ShowInFront(MessageDistance, 0f);
 

@@ -101,7 +101,7 @@ Why separate files: every row in a file has the same meaning, so analysis needs 
 | `Core/Auto/AutoRules` | The numbers that are the same for every difficulty (heights, gaps, countdown). Per difficulty: `DifficultyRules` |
 | `Core/Auto/AutoGenerator` | Chooses the objects and their places. Knows no headset, so it has automatic tests |
 | `Core/Auto/RoomShape`, `ReachMap` | The floor and furniture seen from above, and where the patient can walk |
-| `Core/Auto/ReadyCheck` | Bare hand raised, then a 5-second countdown; starts over when the headset is taken off |
+| `Core/Auto/ReadyCheck` | Bare hand raised, then a 5-second countdown; starts over when the headset is taken off or the head moves far |
 | `Quest/QuestRoom` | Reads the room scan and puts the room anchor on the scanned floor |
 | `New/AutoMode` | Connects the current menus to the new core and shows simple messages. Replaced by the display layer in step 7 |
 

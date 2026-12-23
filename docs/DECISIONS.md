@@ -64,7 +64,7 @@ The numbers are in one place: `TouchRules.cs`.
 
 ### Auto mode rules (Hadar, 2026-12-22)
 The numbers are in `AutoRules.cs` (the same for every difficulty) and `DifficultyRules.cs`.
-- **Start**: the clinician presses Start and hands over the headset. The round begins 5 seconds after the patient raises a bare hand; one hand is enough. Taking the headset off starts the countdown over.
+- **Start**: the clinician presses Start and hands over the headset. The round begins 5 seconds after the patient raises a bare hand; one hand is enough. The hands must be down for 1 second first, so that putting the headset on does not start it. Taking the headset off, or moving the head more than 40 cm, starts the countdown over.
 - **Coin sizes** are split evenly. Extra coins go to regular first, then big.
 - **Height**: coins and viruses at a random height from 90 to 130 cm. Chairs stand on the floor.
 - **Side**: the left or right half of the room, measured from where the patient faces when the round starts, also behind them. Nothing crosses the middle line.
@@ -72,7 +72,7 @@ The numbers are in `AutoRules.cs` (the same for every difficulty) and `Difficult
 - **Safety boundary**: objects stay inside the scanned floor and also inside the largest rectangle that fits in the headset's safety boundary (the headset does not give the drawn line itself). Without a boundary, only the room scan counts, and a message says so.
 - **When not everything fits**: leave out chairs first, then viruses, then coins. The patient's screen shows "Placed 11 of 15", and the log has both numbers.
 - Every round has a new random layout. A round needs at least 1 coin and a room scan.
-- **Stopping a round**: hold Y on the left controller for 2 seconds. Temporary, until the End button of step 7.
+- **Stopping a round**: hold Y (left controller) or B (right controller) for 2 seconds. Temporary, until the End button of step 7.
 - **Going back to the menu** during an Auto round ends it and saves it.
 - The logs have a fourth file, `objects.csv`: where every object was.
 - Until step 7 there is no patient code: close the app between patients, so their rounds do not share a folder.
