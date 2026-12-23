@@ -1,7 +1,9 @@
 # Architecture: current state and target
 
+The old game was removed in migration step 6 (2026-12-23). All three modes run on the new core. Its code is still in the Git history, up to commit `52812f0`.
+
 ## Why change
-Today each mode has its own manager, its own touch detection and its own score system:
+Before the refactor, each mode had its own manager, its own touch detection and its own score system:
 
 | Mode | Manager | Touch detection | Score |
 |---|---|---|---|
@@ -10,7 +12,7 @@ Today each mode has its own manager, its own touch detection and its own score s
 | Preset | `PresetRehabManager` | `PresetElement` (hand trigger) | counters inside the manager |
 
 Shared: `RehabSessionReporter` (round CSV), `ContinuousTrackingLogger` (motion CSV), `MenuController`.
-Every fix or new screen has to be done three times, and the copies already disagree (P7, P11, P12).
+Every fix or new screen had to be done three times, and the copies already disagreed (P7, P11, P12).
 
 ## Target structure
 One core that every mode uses. Modes only decide **where objects go**.
@@ -33,7 +35,7 @@ One core that every mode uses. Modes only decide **where objects go**.
 |---|---|
 | `SessionConfig` | Plain data: participant ID, mode, side, counts (coins, viruses, chairs), difficulty, timer on/off, input (hands/controllers). Each Auto difficulty level maps to a fixed `DifficultyRules` (coin sizes, order rule, spacing) defined by us. Menus write it; nothing reads button text. |
 | `EnvironmentData` | Plain data: list of objects (type, size, collection order, position and rotation **relative to the room anchor**), plus room identity. Serializable to JSON for Preset save/load. |
-| `EnvironmentBuilder`s | `AutoGenerator` (creates EnvironmentData from the clinician's side and counts plus the difficulty level's fixed rules, using the room floor and NavMesh), `ManualBuilder` (clinician places objects with controllers, world positions from the controller anchor), `PresetStore` (save/load JSON; warns if the room differs). |
+| `EnvironmentBuilder`s | `AutoGenerator` (creates EnvironmentData from the clinician's side and counts plus the difficulty level's fixed rules, using the scanned room floor), `ManualBuilder` (clinician places objects with controllers, world positions from the controller anchor), `PresetStore` (save/load JSON; warns if the room differs). |
 | `SessionManager` | Single owner of a round: spawns objects from EnvironmentData, keeps the score, applies rules, ends the round (End button, all coins, or timer), raises events. |
 | `RehabObject` | Component on every spawned object. Type + rule set. One detection method for hands and body (a vertical capsule following the head, down to the floor). Reports each contact **once** (with cooldown) to SessionManager. |
 | Loggers | Subscribe to SessionManager events. No game logic. |
@@ -48,9 +50,9 @@ One core that every mode uses. Modes only decide **where objects go**.
 | Moving obstacle | −1 | yes | yes | yes |
 
 ## Log format (decided 2026-12-22)
-What exists today and what changes:
+What the old game wrote, and what replaced it:
 
-| Today | New |
+| Old | New |
 |---|---|
 | `KinematicLog_<time>.csv`: one file per app launch, all rounds and patients mixed | One folder per session (`Logs/<participant>/<date_time>/`) with four files; `round_id` column separates rounds |
 | No session / round IDs, no participant ID | `session_id`, `round_id` and participant in every file |
@@ -88,13 +90,13 @@ Why separate files: every row in a file has the same meaning, so analysis needs 
 | `Core/Touch/` | `TouchRules` (all numbers), `TouchTracker` (when a touch is a new hit), `PlacementCheck` (40 cm start gap), `RehabObject`, `MovingObstacle`, `ObjectSpawner` (EnvironmentData to objects), `TouchDetector` (finds touches on every frame, without tags) |
 | `Quest/` | `QuestPlayer`: head, hands and controllers from the Meta SDK. The only new script that knows the SDK |
 | `TestScene/` | The touch test. For development only, never for patients |
-| `Editor/` | The **Soroka** menu in Unity |
+| `Editor/` | The **Soroka** menu in Unity (command 3 is in `New/Editor/`) |
 
-- **Soroka > 1. Create touch test scene** makes the new prefabs (`Assets/Prefab/Core/`) from the old models, and `Assets/Scenes/TouchTest.unity`. Run it again after changing the prefab or scene code, and do not edit those files by hand: they are overwritten.
+- **Soroka > 1. Create touch test scene** makes `Assets/Scenes/TouchTest.unity` with the objects in `Assets/Prefab/Core/`. Do not edit that scene by hand: it is overwritten. Since step 6 the `Core` prefabs are the originals, so change an object there.
 - **Soroka > 2. Build and run touch test on headset** installs a separate app, `SorokaRehabTest`, next to the game.
 - When the headset corrects the patient's position with a jump (for example after it was taken off and put on), whatever touches at that moment does not count until the patient moves away (`TouchRules.IsJump`).
 - The game uses this in Auto mode since step 3, in Manual mode since step 4 and in Preset mode since step 5.
-- The touch area of a coin is a disc (`Editor/CoinShape`, `Assets/Prefab/Core/CoinTouchShape.asset`). Menu commands 1 and 3 both make it.
+- The touch area of a coin is a disc (`Editor/CoinShape`, `Assets/Prefab/Core/CoinTouchShape.asset`). Menu command 3 makes it for a coin that does not have it.
 
 ## Auto mode on the new core (step 3)
 | Script in `Assets/Scripts/` | What it does |
@@ -107,9 +109,9 @@ Why separate files: every row in a file has the same meaning, so analysis needs 
 | `New/AutoMode` | Connects the current settings menu to the generator. Since step 4 the messages, countdown and score line are in `New/RoundFlow` |
 
 - **Soroka > 3. Add the new modes to the game scene** adds the object `Game modes (new)` to `NM.unity`, puts `QuestPlayer` on the camera rig, and connects the Start, Play and Presets buttons. It can be run again; save the scene afterwards. It rebuilds that object, so do not add anything to it by hand.
-- `SpawnerManager` stays in the scene until step 6, but only remembers the chosen side and difficulty.
+- `New/AutoChoices` holds the chosen side and difficulty and colors the buttons of the Auto menu (since step 6). Command 3 connects those buttons too.
 - `MenuController.ResetAndStayInSettings` calls `RoundFlow.Stop`, `LayoutMenus.Close` and `PresetMode.Stop`, so every way back to a menu ends and saves the round.
-- Auto and Manual no longer write `RehabReport`. The old `KinematicLog` still runs. Nothing needs it since step 5, and step 6 removes it.
+- The old `RehabReport` and `KinematicLog` files are no longer made (since step 6).
 - The room anchor is the scanned floor's own position and direction, so positions stay comparable until the room is scanned again.
 
 ## Manual mode on the new core (step 4)
@@ -124,9 +126,8 @@ Why separate files: every row in a file has the same meaning, so analysis needs 
 | `New/LayoutEditor` | Reads the controllers while building, and shows the layout in the room. Until step 5 this was in `ManualMode` |
 | `New/ManualMode` | The Play and coin order buttons of the Manual menu |
 
-- Menu command 3 hides the chair + and - row of the Manual menu and puts `Coin order (new)` in its place.
+- Menu command 3 puts `Coin order (new)` in the Manual menu, where the old chair + and - row was.
 - Controller positions come from `QuestPlayer.TryGetController` (the rig's controller anchors, in world space).
-- The old `ManualModeManager` stays in the scene until step 6, but the Play button no longer calls it.
 - In Manual mode the `details` of `round_start` hold `coin_order`: `any`, or for example `small>big>medium`.
 
 ## Preset mode on the new core (step 5)
@@ -142,7 +143,12 @@ Why separate files: every row in a file has the same meaning, so analysis needs 
 - Whether objects fit is checked when a layout is opened and again when the round starts (`ManualBuilder.FitsInRoom`). `Finish` gives the whole layout, for saving. `FinishForRound` gives only what fits.
 - A mode with `IRoundMode.HasOwnMenus` gets its own screen after a round. Auto has none, so it still returns to the main menu.
 - In Preset mode the `details` of `round_start` hold `layout` (name and date), `changed`, `other_room`, `left_out` and `coin_order`.
-- The old `PresetRehabManager` stays in the scene until step 6, but the Presets button no longer calls it.
+
+## What is left of the old game (after step 6)
+| What | Why it is still there |
+|---|---|
+| `New/MenuController`, `RowCounterController`, `LeftHandMenuActivator`, `Assets/Prefab/GameObject.prefab` | The current menus. Step 7 replaces them |
+| `Assets/Prefab/obstecale.prefab`, `Walkable Quad.prefab`, and `Nav mesh` in the scene | Invisible boxes on the scanned furniture and floor. They may help stop the player from falling (P15), so check them in step 9. The walking map itself is gone |
 
 ## Migration plan (each step = one branch, tested on the headset)
 0. Tag the current state `before-refactor`.
@@ -151,7 +157,7 @@ Why separate files: every row in a file has the same meaning, so analysis needs 
 3. Auto mode on the new core (AutoGenerator + SessionManager). Compare CSVs with the old version.
 4. Manual mode on the new core (ManualBuilder; fixes P7, P12, P17).
 5. Preset as save/load (PresetStore, room warning, no timer).
-6. Delete the old scripts (`ScoreManager`, `GameStateManager`, `DestroyOnTouch`, `TargetObject`, `PresetElement`, `PresetCoinIdentity`, `SessionController`, `CoinCollectible`, `EnsStage.cs`, old Preset logic).
+6. Delete the old scripts, prefabs and scenes. Done 2026-12-23. (See "What is left of the old game".)
 7. New display layer in the Soroka Hands style: menus in front of the user, End button, participant ID, score panel, summary (P1, P2, P4, P9, P13, P16). Also typing a name for a saved layout, together with the patient code.
 8. Auto difficulty levels as defined in DECISIONS.md; hand tracking for patient sessions, controllers for clinician set-up.
-9. P15 (player falling) if not already solved; then chairs that move when touched (last).
+9. P15 (player falling) if not already solved, and whether the invisible boxes of `Nav mesh` are still needed; then chairs that move when touched (last).

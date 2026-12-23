@@ -8,15 +8,15 @@ A clinician sets up each session. Every session produces CSV logs used for clini
 
 ## Environment
 - Unity **6000.0.62f1** (do not upgrade the editor version without asking).
-- Meta XR SDK 201 (`com.meta.xr.sdk.all`), MR Utility Kit (MRUK) for the room scan, Unity NavMesh.
+- Meta XR SDK 201 (`com.meta.xr.sdk.all`), MR Utility Kit (MRUK) for the room scan.
 - Target device: **Meta Quest 3S** (no eye tracking). Android build, package `com.hadarbel.soroka.walkingtool`, app name `SorokaRehabAR`.
-- The only scene in the build: `Assets/NM.unity`. Project scripts: `Assets/Scripts/New/` (new code goes in `Assets/Scripts/Core/`, see docs/ARCHITECTURE.md).
+- The only scene in the build: `Assets/NM.unity`. Project scripts: `Assets/Scripts/` (rules and data in `Core/`, menus and modes in `New/`, see docs/ARCHITECTURE.md). The game objects are the prefabs in `Assets/Prefab/Core/`.
 - Everything else under `Assets/` is third-party (Meta samples, TextMesh Pro, asset packs). Do not edit it.
 
 ## Read these when relevant (not every time)
 - `docs/ARCHITECTURE.md` – the target code structure and the migration plan. Read before any refactor task.
 - `docs/DECISIONS.md` – product decisions from Hadar and Shachar. These override assumptions in old code.
-- `docs/PROBLEMS.md` – known problems P1–P17 and their status. Update it when a problem is fixed or a test result comes in.
+- `docs/PROBLEMS.md` – known problems P1–P26 and their status. Update it when a problem is fixed or a test result comes in.
 
 ## How we work
 - Hadar works in **GitHub Desktop** and the **Unity editor**. Explain git and Unity steps in plain, exact clicks.

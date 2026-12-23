@@ -103,3 +103,10 @@ The numbers are in `ManualRules.cs`.
 - **Leaving** a layout that is not saved asks "This layout is not saved. Leave?". Only the old menu at the left hand leaves without asking (until step 7).
 - **Holding Y or B** during a Manual or Preset round ends and saves it and shows the menu after a round. Before the round it goes back to the layout's menu. Auto still goes to the main menu.
 - **Hands and controllers** both work on all these menus. Building needs controllers.
+
+### Removing the old game (Hadar, 2026-12-23)
+- The Auto menu opens with **Both** and **Medium**, and the yellow buttons always show what the game will use. The other buttons are blue.
+- The prefabs in `Assets/Prefab/Core/` are the originals. Menu command 1 no longer makes them from the old ones.
+- Unused old prefabs and the scenes `COPY`, `NF` and `MainGameScene` are deleted. Models, sounds and materials stay.
+- The walking map (NavMesh) is removed. The invisible boxes on the floor and furniture stay until P15 is handled (step 9).
+- Old log files (`KinematicLog`, `RehabReport`) are kept, on the PC and on the headset. Do not uninstall the app to clean up: that also deletes the saved layouts.

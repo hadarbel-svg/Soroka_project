@@ -1,6 +1,9 @@
 using UnityEngine;
 
-/// <summary>Shows the small menu at the left hand while X or one of the sticks is held down.</summary>
+/// <summary>
+/// Shows the small menu at the left hand while the left thumbstick is pressed in.
+/// The checks for X and the right stick never react, because OVRInput gives those buttons other names for a single controller.
+/// </summary>
 public class LeftHandMenuActivator : MonoBehaviour
 {
     [Header("UI Settings")]

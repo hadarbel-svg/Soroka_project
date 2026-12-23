@@ -14,7 +14,7 @@ Tested on Muhamad's Quest 3S. Last update: 2026-12-23.
 | P7 | Manual counts each hit several times; two end routines | Fixed | New code in step 4: one hit is reported once, and there is one way to end |
 | P8 | Moving obstacles logged as viruses | Fixed | DynamicObstacle keeps its own tag |
 | P9 | Live score panel not visible | Open | In Auto, the old text was switched off and far too small to see. Step 3 shows a simple score line that follows the patient instead. Manual, Preset and the designed panel: display layer |
-| P10 | Movement log: one file per launch, no events, no tracking flag, end may be lost | Open | New loggers |
+| P10 | Movement log: one file per launch, no events, no tracking flag, end may be lost | Fixed | The new loggers write one folder per session, with events and tracking columns. The old movement log is removed since step 6 |
 | P11 | Each Auto hit cost 3 points | Fixed | One registration path in DestroyOnTouch |
 | P12 | Chairs never detected in Manual (body check starts 0.5 m above floor) | Fixed | The new detection reaches the floor. In Manual since step 4 |
 | P13 | Two menus visible at once | Probably fixed | `Setting` inactive at start; confirm on headset |
@@ -30,6 +30,7 @@ Tested on Muhamad's Quest 3S. Last update: 2026-12-23.
 | P23 | The app goes back to the headset's library once each time it is opened | Fixed | Likely cause: the built app asked for camera and eye tracking permission through its Android manifest, and said it requires eye tracking, which the Quest 3S does not have. Fixed by two changes made together: `SkipPermissionsDialog` is `true` in `Assets/Plugins/Android/AndroidManifest.xml` (the Meta SDK still asks for the room scan permission), and the Eye Gaze Interaction Profile is removed from the OpenXR settings for Android. Tested on the headset 2026-12-23 |
 | P24 | In another room only a circle around the person is visible, the rest is white | Resolved | A headset setting, not the app. Close the app and open it again in the new room |
 | P25 | A room that is scanned again can count as another room | Open | Reported on the headset 2026-12-23. The headset gives each scan an id, and the app compares ids. In the logs of that day, the first room got its old id back at 15:45, so this does not always happen. The layouts still open. Workaround: fix the positions with Change and save as a new layout |
+| P26 | The Auto menu opened with Right and Easy in yellow, while the game used Both and Medium | Fixed | Found in the code. The colors and the real choice were kept in two places. Since step 6 `AutoChoices` keeps both. Tested on the headset |
 
 ## Test log
 - 2026-12-20: full baseline test (P1–P16 checks). Quick-wins branch confirmed P5, P8, P11 fixed; P15 seen twice.
@@ -42,3 +43,5 @@ Tested on Muhamad's Quest 3S. Last update: 2026-12-23.
 - 2026-12-23: Manual mode on the new core (migration step 4). Hadar reports that building, moving, deleting, the coin order and playing work, and that a placed chair stays still. Logs checked (3 sessions, 6 rounds: 4 Manual, 2 Auto): scores and counts in every summary agree with the events, coin orders were followed, repeated hits on one object are at least 2 seconds apart, chair hits are logged, and motion runs at 50 Hz (longest gap 0.08 s).
   - After new script files are written from outside Unity, Unity may not compile them. If a Soroka menu command behaves like the old version, restart Unity.
 - 2026-12-23: Preset as save and load on the new core (migration step 5). Hadar reports that everything works except P23 to P25 (P23 was fixed and tested the same day). Logs checked (2 sessions, 6 rounds, 2 saved layouts): scores and counts in every summary agree with the events, repeated rounds have the same positions as the saved file, the coin order was followed, changed layouts and other rooms are logged, and motion runs at 50 Hz (longest gap 0.03 s, apart from one round where the game was paused).
+- 2026-12-23: old game removed (migration step 6). Hadar reports that all three modes, the menus and the yellow buttons work, and that no old screens appear. Logs checked (1 session, 5 rounds: 3 Auto, 1 Manual, 1 Preset): scores and counts in every summary agree with the events, the wrong-order rule worked, the loaded layout has the same positions as the saved file, and motion runs at 50 Hz (longest gap 0.04 s).
+  - Only 1 coin of the 5 objects asked for fit in the Auto rounds (left side, a room not seen in earlier logs). So viruses and chairs were not in this test.
