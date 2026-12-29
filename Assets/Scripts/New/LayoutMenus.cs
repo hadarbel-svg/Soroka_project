@@ -17,6 +17,7 @@ public class LayoutMenus : MonoBehaviour, IRoundMode
     [SerializeField] private LayoutEditor editor;
     [SerializeField] private ChoicePanel panel;
     [SerializeField] private SummaryScreen summary;
+    [SerializeField] private Keyboard keyboard;
 
     private PresetStore store;
     private Stage stage = Stage.Closed;
@@ -100,11 +101,12 @@ public class LayoutMenus : MonoBehaviour, IRoundMode
         if (isPreset)
         {
             panel.Show(text, new[] { play, SaveChoice(), new Choice("Coin order", () => ShowCoinOrder()), new Choice("Change", Build) },
-                left: new Choice("Delete", AskDelete), right: new Choice("Back", Leave));
+                left: new Choice("Delete", AskDelete), middle: RenameChoice(), right: new Choice("Back", Leave));
         }
         else
         {
-            panel.Show(text, new[] { play, SaveChoice(), new Choice("Back to building", Build) }, right: new Choice("Main menu", Leave));
+            panel.Show(text, new[] { play, SaveChoice(), new Choice("Back to building", Build) },
+                middle: RenameChoice(), right: new Choice("Main menu", Leave));
         }
     }
 
@@ -209,18 +211,52 @@ public class LayoutMenus : MonoBehaviour, IRoundMode
         // A layout from another room stays as it is, because it is right for that room.
         if (saved == null || IsFromOtherRoom)
         {
-            SaveNew();
+            AskName();
             return;
         }
         panel.Show($"Replace {saved.Name}, or save this as a new layout?", new[]
         {
             new Choice($"Replace {saved.Name}", Replace),
-            new Choice("Save as new", SaveNew),
+            new Choice("Save as new", AskName),
             new Choice("Cancel", () => ShowCurrent())
         });
     }
 
-    private void SaveNew() => AfterSaving(store.TrySaveNew(editor.Builder.Finish(order, roomId), order, out SavedLayout layout), layout);
+    private void AskName() => TypeName("Name this layout", store.NextAutomaticName(), SaveNew);
+
+    private void SaveNew(string name)
+        => AfterSaving(store.TrySaveNew(editor.Builder.Finish(order, roomId), order, out SavedLayout layout, name), layout);
+
+    /// <summary>The name in grey is used when nothing is typed.</summary>
+    private void TypeName(string title, string shadow, Action<string> done)
+        => keyboard.Show(new Keyboard.Request
+        {
+            Title = title,
+            Explanation = "Type a name, or press Done to use the name in grey.",
+            Shadow = shadow,
+            MaxLength = SavedLayout.MaxNameLength,
+            Done = done,
+            Back = () => ShowCurrent()
+        });
+
+    /// <summary>Null for a layout that was never saved.</summary>
+    private Choice RenameChoice() => saved == null ? null : new Choice("Rename", () => TypeName("Rename this layout", saved.Name, Rename));
+
+    private void Rename(string name)
+    {
+        if (name.Length == 0)
+        {
+            ShowCurrent();
+            return;
+        }
+        if (!store.TryRename(saved, name, out SavedLayout renamed))
+        {
+            ShowCurrent("The layout could not be renamed.");
+            return;
+        }
+        saved = renamed;
+        ShowCurrent($"The name is now {renamed.Name}.");
+    }
 
     private void Replace() => AfterSaving(store.TryReplace(saved, editor.Builder.Finish(order, roomId), order, out SavedLayout layout), layout);
 

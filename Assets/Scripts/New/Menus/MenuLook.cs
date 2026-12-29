@@ -9,6 +9,7 @@ public static class MenuLook
     public static readonly Color Chosen = Hex(0x247E79);
     public static readonly Color Accent = Hex(0x55DECB);
     public static readonly Color Ink = Hex(0xF2F7FC);
+    public static readonly Color Shadow = Hex(0x7488A0);
     public static readonly Color Muted = Hex(0xAFBED0);
     public static readonly Color Warning = Hex(0xFFD166);
 

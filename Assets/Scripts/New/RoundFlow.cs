@@ -50,6 +50,7 @@ public class RoundFlow : MonoBehaviour
     [SerializeField] private QuestRoom room;
     [SerializeField] private TextMeshPro text;
     [SerializeField] private ScorePanel score;
+    [SerializeField] private GameMenus menus;
 
     private readonly ReadyCheck ready = new ReadyCheck();
     private Stage stage = Stage.Menu;
@@ -223,6 +224,7 @@ public class RoundFlow : MonoBehaviour
             return;
         }
 
+        config.participantId = menus.Choices.PatientCode;
         note = newNote;
         noteUntil = Time.time + NoteSeconds;
 

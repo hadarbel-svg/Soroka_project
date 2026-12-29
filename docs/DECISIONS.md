@@ -48,7 +48,7 @@ Add new decisions at the bottom with a date.
 - A coin touched in the wrong order stays, gives 0 points, and the touch is logged.
 - A moving obstacle stays after a hit and can count again after 2 seconds. Auto mode has no moving obstacles.
 - Motion is recorded only while a round runs.
-- The clinician can type a patient code at game set-up (input box: migration step 7). If it is empty, the logs are named by the date and time the session started. `P001` is never filled in automatically.
+- The clinician can type a patient code at game set-up (see "Patient code" under the menus). If it is empty, the logs are named by the date and time the session started. `P001` is never filled in automatically.
 
 ### Touch rules (Hadar, 2026-12-22)
 The numbers are in one place: `TouchRules.cs`.
@@ -65,6 +65,7 @@ The numbers are in one place: `TouchRules.cs`.
 ### Auto mode rules (Hadar, 2026-12-22)
 The numbers are in `AutoRules.cs` (the same for every difficulty) and `DifficultyRules.cs`.
 - **Start**: the clinician presses Start and hands over the headset. The round begins 5 seconds after the patient raises a bare hand; one hand is enough. The hands must be down for 1 second first, so that putting the headset on does not start it. Taking the headset off, or moving the head more than 40 cm, starts the countdown over.
+- **Controllers must be put down** for the round. Meta's "simultaneous hands and controllers" mode was tried on 2026-12-29 so that the clinician could keep holding them, and taken out again: pinching the menu buttons with hands stopped working. Pointing with hands is more important.
 - **Coin sizes** are split evenly. Extra coins go to regular first, then big.
 - **Height**: coins and viruses at a random height from 90 to 130 cm. Chairs stand on the floor.
 - **Side**: the left or right half of the room, measured from where the patient faces when the round starts, also behind them. Nothing crosses the middle line.
@@ -75,7 +76,7 @@ The numbers are in `AutoRules.cs` (the same for every difficulty) and `Difficult
 - **Stopping a round**: the End button on the score panel (step 7), or hold Y (left controller) or B (right controller) for 2 seconds.
 - **Going back to the menu** during an Auto round ends it and saves it.
 - The logs have a fourth file, `objects.csv`: where every object was.
-- Until step 7 there is no patient code: close the app between patients, so their rounds do not share a folder.
+- Between patients, press "New patient" on the main menu, so their rounds do not share a folder.
 
 ### Manual mode rules (Hadar, 2026-12-23)
 The numbers are in `ManualRules.cs`.
@@ -118,7 +119,7 @@ The numbers are in `ManualRules.cs`.
 - **End button**: on the score panel, pressed by pointing and pinching. It asks "End the round?" with End and Continue, and the round keeps running meanwhile. Holding Y or B for 2 seconds stays.
 - **Score panel**: small, slightly above eye level, follows the patient. Score, "Coins 3 of 8" and a progress bar. No clock.
 - **Summary**: "Well done!" with score, coins and time in large text, and hits and wrong-order touches in small text. It stays until someone presses a button. After an Automatic round: Repeat (same settings, new places), Change settings and Main menu.
-- **Patient code**: the app opens on a patient screen with "Type code" and "Continue without code". The main menu shows the code and a "New patient" button. Names are allowed for now. Always capitals. "Used before" is shown when the code already has logs on the headset. It can be changed until the first round, and after that only with "New patient".
+- **Patient code**: the app opens on a patient screen with "Type code" and "Continue without code". The main menu shows the code and a "New patient" button. Names are allowed for now, up to 20 characters. Always capitals. An empty box means no code. "Used before" is shown when the code already has logs on the headset. It can be changed until the first round, and after that only with "New patient".
 - **New patient** closes the log folder, clears the code and returns all settings to their starting values. Saved layouts stay.
-- **Keyboard**: our own, in the menu. English letters, numbers, dash, delete and Done.
-- **Layout names**: saving opens the keyboard with the automatic name as a grey shadow, so typing replaces it. A saved layout has a Rename button.
+- **Keyboard**: our own, in the menu. English letters, numbers, dash, space, delete, clear and Done.
+- **Layout names**: saving opens the keyboard with the automatic name as a grey shadow, so typing replaces it. A saved layout has a Rename button, which keeps its date. Up to 24 characters.

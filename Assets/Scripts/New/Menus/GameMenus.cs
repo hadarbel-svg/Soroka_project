@@ -2,12 +2,12 @@ using Soroka.Core;
 using UnityEngine;
 
 /// <summary>
-/// The main menu, the Automatic menu and the "Build it yourself" menu, all in the one MenuPanel.
+/// The main menu with the patient code, the Automatic menu and the "Build it yourself" menu, all in the one MenuPanel.
 /// Every way back to the main menu goes through GoToMain, which ends and saves a running round.
 /// </summary>
 public class GameMenus : MonoBehaviour
 {
-    private const string Above = "WALKING REHABILITATION";
+    public const string Above = "WALKING REHABILITATION";
     private const float Edge = 40f;
 
     [SerializeField] private MenuPanel panel;
@@ -16,13 +16,14 @@ public class GameMenus : MonoBehaviour
     [SerializeField] private AutoMode autoMode;
     [SerializeField] private ManualMode manualMode;
     [SerializeField] private PresetMode presetMode;
+    [SerializeField] private PatientMenu patient;
     [Tooltip("Shows the scanned room when the app opens. Switched off at the first return to the main menu.")]
     [SerializeField] private GameObject roomMesh;
 
     /// <summary>What was chosen in these menus.</summary>
     public GameChoices Choices { get; } = new GameChoices();
 
-    private void Start() => ShowMain("");
+    private void Start() => patient.Open(() => ShowMain(""));
 
     public void Hide() => panel.Hide();
 
@@ -43,17 +44,29 @@ public class GameMenus : MonoBehaviour
 
     private void ShowMain(string notice)
     {
-        const float width = 1000f, height = 700f, button = 134f;
+        const float width = 1000f, height = 760f, button = 124f, small = 200f;
         panel.Show("main", width, height, page =>
         {
             page.Header(width, Above, "How do you want to set up the room?", "Choose one. You can always come back to this menu.");
+            page.Box(Edge, 180f, width - 2 * Edge, 84f, MenuLook.Card);
+            string code = Choices.PatientCode;
+            page.Text(Edge + 24f, 180f, width - 2 * (Edge + small) - 60f, 84f, code.Length > 0 ? "Patient: " + code : "No patient code", 26f, MenuLook.Ink, true,
+                TMPro.TextAlignmentOptions.Left);
+            if (patient.CanChangeCode)
+            {
+                page.Button(width - Edge - 2 * small - 22f, 192f, small, 60f, code.Length > 0 ? "Change code" : "Type code",
+                    () => patient.TypeCode(() => ShowMain(""), () => ShowMain("")));
+            }
+            page.Button(width - Edge - small - 12f, 192f, small, 60f, "New patient",
+                () => patient.AskNew(() => ShowMain(""), () => ShowMain("")));
+
             BigButton(0, "Automatic", "The game places the coins and obstacles for you.", () => GoToAuto());
             BigButton(1, "Build it yourself", "Place each coin and obstacle by hand.", () => GoToManual());
             BigButton(2, "Saved layouts", "Play or change a layout you built before.", presetMode.PressPresets);
-            Notice(page, 624f, width, notice);
+            Notice(page, 692f, width, notice);
 
             void BigButton(int row, string title, string explanation, System.Action onPress)
-                => page.BigButton(Edge, 184f + row * (button + 12f), width - 2 * Edge, button, title, explanation, onPress);
+                => page.BigButton(Edge, 280f + row * (button + 12f), width - 2 * Edge, button, title, explanation, onPress);
         });
     }
 

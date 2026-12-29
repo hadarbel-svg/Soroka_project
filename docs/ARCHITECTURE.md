@@ -151,7 +151,9 @@ Why separate files: every row in a file has the same meaning, so analysis needs 
 | `SummaryScreen` | The screen after every round, in the panel of the menus. The mode gives the buttons |
 | `MenuPage` | Puts texts, cards and buttons on the panel |
 | `MenuLook` | The colors and round corners, taken from Soroka Hands |
-| `GameMenus` | The main menu, the Automatic menu and the "Build it yourself" menu |
+| `Keyboard` | The screen for typing a patient code or a layout name |
+| `PatientMenu` | The first screen of the app, typing the patient code, and "New patient". The code is kept in `GameChoices`; `RoundFlow` gives it to every round |
+| `GameMenus` | The main menu with the patient code, the Automatic menu and the "Build it yourself" menu |
 
 - The menus are made by code when the app starts. There is no menu prefab, and nothing to place in the scene.
 - The names on the screen are Automatic, Build it yourself and Saved layouts. In the code and in the logs they are still Auto, Manual and Preset.

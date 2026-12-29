@@ -96,6 +96,8 @@ internal static class AutoModeInstaller
         SceneWiring.Set(panel, ("player", player));
         SummaryScreen summary = game.AddComponent<SummaryScreen>();
         SceneWiring.Set(summary, ("panel", panel));
+        Keyboard keyboard = game.AddComponent<Keyboard>();
+        SceneWiring.Set(keyboard, ("panel", panel));
 
         // The score has its own panel: farther away than a menu, and above the eyes.
         var scoreObject = new GameObject("Score");
@@ -107,10 +109,12 @@ internal static class AutoModeInstaller
         SceneWiring.Set(score, ("panel", scorePlace));
 
         GameMenus menus = game.AddComponent<GameMenus>();
+        PatientMenu patient = game.AddComponent<PatientMenu>();
+        SceneWiring.Set(patient, ("panel", panel), ("keyboard", keyboard), ("sessionManager", session), ("menus", menus));
 
         RoundFlow flow = game.AddComponent<RoundFlow>();
         SceneWiring.Set(flow, ("sessionManager", session), ("logging", logging), ("player", player), ("room", room),
-            ("text", CreateText("Message", game.transform, 1.4f, 0.8f, 0.6f)), ("score", score));
+            ("text", CreateText("Message", game.transform, 1.4f, 0.8f, 0.6f)), ("score", score), ("menus", menus));
 
         AutoMode auto = game.AddComponent<AutoMode>();
         SceneWiring.Set(auto, ("flow", flow), ("spawner", spawner), ("room", room), ("menus", menus), ("summary", summary));
@@ -125,7 +129,7 @@ internal static class AutoModeInstaller
         ChoicePanel choices = game.AddComponent<ChoicePanel>();
         SceneWiring.Set(choices, ("panel", panel));
         LayoutMenus layouts = game.AddComponent<LayoutMenus>();
-        SceneWiring.Set(layouts, ("flow", flow), ("room", room), ("editor", editor), ("panel", choices), ("summary", summary));
+        SceneWiring.Set(layouts, ("flow", flow), ("room", room), ("editor", editor), ("panel", choices), ("summary", summary), ("keyboard", keyboard));
 
         ManualMode manual = game.AddComponent<ManualMode>();
         SceneWiring.Set(manual, ("flow", flow), ("room", room), ("layouts", layouts), ("menus", menus));
@@ -133,7 +137,7 @@ internal static class AutoModeInstaller
         SceneWiring.Set(preset, ("flow", flow), ("room", room), ("layouts", layouts), ("panel", choices), ("menus", menus));
 
         SceneWiring.Set(menus, ("panel", panel), ("flow", flow), ("layouts", layouts),
-            ("autoMode", auto), ("manualMode", manual), ("presetMode", preset), ("roomMesh", oldMenu.effectMeshObject));
+            ("autoMode", auto), ("manualMode", manual), ("presetMode", preset), ("patient", patient), ("roomMesh", oldMenu.effectMeshObject));
 
         SwitchOldMenusOff(oldMenu);
         AssetDatabase.SaveAssets();

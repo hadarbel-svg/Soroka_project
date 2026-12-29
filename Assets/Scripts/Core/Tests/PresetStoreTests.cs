@@ -104,6 +104,46 @@ namespace Soroka.Core.Tests
         }
 
         [Test]
+        public void TypedName_IsShownAndLogged_AndReplaceKeepsIt()
+        {
+            Assert.AreEqual("Layout 1", store.NextAutomaticName());
+            Assert.IsTrue(store.TrySaveNew(Build.OneOfEach(), CoinOrder.Any, out SavedLayout saved, "Left side"));
+            Assert.AreEqual("Left side, 23 Dec 14:40", saved.Title);
+            Assert.AreEqual("Left side 2026-12-23 14:40:05", saved.LogName);
+            Assert.AreEqual("Layout 2", store.NextAutomaticName());
+
+            Assert.IsTrue(store.TryReplace(saved, Build.OneOfEach(), CoinOrder.Any, out _));
+            Assert.AreEqual("Left side", store.LoadAll(out _)[0].Name);
+        }
+
+        [Test]
+        public void Rename_ChangesOnlyTheName()
+        {
+            store.TrySaveNew(Build.OneOfEach(), CoinOrder.BiggerFirst, out SavedLayout saved);
+            now = now.AddDays(1);
+            Assert.IsTrue(store.TryRename(saved, "Easy", out _));
+
+            List<SavedLayout> all = store.LoadAll(out _);
+            Assert.AreEqual(1, all.Count);
+            Assert.AreEqual("Easy, 23 Dec 14:40", all[0].Title);
+            Assert.AreEqual(1, all[0].number);
+            Assert.AreEqual(saved.Order.ToLogText(), all[0].Order.ToLogText());
+            Assert.AreEqual(4, all[0].environment.objects.Count);
+        }
+
+        [Test]
+        public void FilesFromBeforeNames_GetTheAutomaticName()
+        {
+            SavedLayout saved = Save();
+            string json = File.ReadAllText(saved.file);
+            string older = System.Text.RegularExpressions.Regex.Replace(json, "\\s*\"customName\": \"\",", "");
+            Assert.AreNotEqual(json, older);
+            File.WriteAllText(saved.file, older);
+            Assert.AreEqual("Layout 1", store.LoadAll(out int unreadable)[0].Name);
+            Assert.AreEqual(0, unreadable);
+        }
+
+        [Test]
         public void Delete_RemovesOnlyThatLayout()
         {
             SavedLayout first = Save();

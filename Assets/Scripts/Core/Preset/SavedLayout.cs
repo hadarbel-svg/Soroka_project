@@ -9,10 +9,14 @@ namespace Soroka.Core
     public class SavedLayout
     {
         public const int CurrentFormatVersion = 1;
+        public const int MaxNameLength = 24;
         private const string SavedAtFormat = "yyyy-MM-dd'T'HH:mm:ss";
 
         public int formatVersion = CurrentFormatVersion;
         public int number;
+
+        /// <summary>The typed name. Empty for the automatic one, also in files from before names could be typed.</summary>
+        public string customName = "";
 
         /// <summary>Local time, for example "2026-12-23T14:40:05".</summary>
         public string savedAt = "";
@@ -27,16 +31,19 @@ namespace Soroka.Core
 
         public SavedLayout() { }
 
-        public SavedLayout(int number, DateTime savedAt, CoinOrder order, EnvironmentData environment)
+        public SavedLayout(int number, string customName, DateTime savedAt, CoinOrder order, EnvironmentData environment)
         {
             this.number = number;
+            this.customName = customName;
             this.savedAt = savedAt.ToString(SavedAtFormat, CultureInfo.InvariantCulture);
             coinOrder = new List<ObjectSize>(order.Sizes);
             this.environment = environment;
         }
 
-        /// <summary>For example "Layout 3".</summary>
-        public string Name => "Layout " + number.ToString(CultureInfo.InvariantCulture);
+        /// <summary>The typed name, or for example "Layout 3".</summary>
+        public string Name => string.IsNullOrEmpty(customName) ? AutomaticName(number) : customName;
+
+        public static string AutomaticName(int number) => "Layout " + number.ToString(CultureInfo.InvariantCulture);
 
         public DateTime SavedAt => DateTime.ParseExact(savedAt, SavedAtFormat, CultureInfo.InvariantCulture);
 

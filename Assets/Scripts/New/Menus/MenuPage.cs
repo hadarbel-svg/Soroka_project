@@ -56,7 +56,7 @@ public sealed class MenuPage
     }
 
     /// <summary>A text that becomes a little smaller by itself when it does not fit.</summary>
-    public void Text(float x, float y, float width, float height, string text, float size, Color color, bool bold = false,
+    public TextMeshProUGUI Text(float x, float y, float width, float height, string text, float size, Color color, bool bold = false,
         TextAlignmentOptions alignment = TextAlignmentOptions.TopLeft)
         => AddText(root, x, y, width, height, text, size, color, bold, alignment);
 
@@ -142,7 +142,7 @@ public sealed class MenuPage
         return image;
     }
 
-    private static void AddText(Transform parent, float x, float y, float width, float height, string text, float size, Color color,
+    private static TextMeshProUGUI AddText(Transform parent, float x, float y, float width, float height, string text, float size, Color color,
         bool bold, TextAlignmentOptions alignment)
     {
         var label = Place(parent, "Text", x, y, width, height).gameObject.AddComponent<TextMeshProUGUI>();
@@ -154,6 +154,7 @@ public sealed class MenuPage
         label.fontSizeMax = size * TextGrows;
         label.fontSizeMin = size * 0.6f;
         label.raycastTarget = false;
+        return label;
     }
 
     private static RectTransform Place(Transform parent, string name, float x, float y, float width, float height)

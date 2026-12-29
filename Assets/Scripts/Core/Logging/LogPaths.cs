@@ -26,6 +26,23 @@ namespace Soroka.Core
 #endif
         }
 
+        /// <summary>True when this patient code already has a session folder. False without a code, or when the disk cannot be read.</summary>
+        public static bool HasLogs(string root, string participantId)
+        {
+            string id = SessionInfo.NormalizeId(participantId);
+            if (id.Length == 0) return false;
+            try
+            {
+                string folder = Path.Combine(root, SafeName(id));
+                return Directory.Exists(folder) && Directory.GetDirectories(folder).Length > 0;
+            }
+            catch (Exception e)
+            {
+                Debug.LogWarning($"[LogPaths] Cannot look for earlier logs. {e.Message}");
+                return false;
+            }
+        }
+
         /// <summary>A folder path that does not exist yet, so an earlier session is never overwritten.</summary>
         public static string NewSessionFolder(string root, SessionInfo session)
         {

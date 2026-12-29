@@ -7,7 +7,7 @@ using UnityEngine;
 namespace Soroka.Core
 {
     /// <summary>
-    /// Saves, lists, replaces and deletes layouts, one JSON file each. It keeps nothing in memory.
+    /// Saves, lists, renames, replaces and deletes layouts, one JSON file each. It keeps nothing in memory.
     /// A disk problem never stops the game: the methods return false, and the Console says why.
     /// </summary>
     public sealed class PresetStore
@@ -53,18 +53,33 @@ namespace Soroka.Core
             return layouts;
         }
 
+        /// <summary>The name that the next new layout gets when nobody types one.</summary>
+        public string NextAutomaticName() => SavedLayout.AutomaticName(NextNumber());
+
         /// <summary>Saves a new layout with the next free number.</summary>
-        public bool TrySaveNew(EnvironmentData environment, CoinOrder order, out SavedLayout saved)
+        /// <param name="name">Empty: the automatic name.</param>
+        public bool TrySaveNew(EnvironmentData environment, CoinOrder order, out SavedLayout saved, string name = "")
+            => TryWrite(NextNumber(), name, localNow(), environment, order, out saved);
+
+        private int NextNumber()
         {
             int highest = 0;
             foreach (SavedLayout layout in LoadAll(out _)) highest = Math.Max(highest, layout.number);
-            return TryWrite(highest + 1, environment, order, out saved);
+            return highest + 1;
         }
 
-        /// <summary>Saves under the same number, and removes the earlier file only after the new one is complete.</summary>
+        /// <summary>Saves other objects under the same number and name.</summary>
         public bool TryReplace(SavedLayout earlier, EnvironmentData environment, CoinOrder order, out SavedLayout saved)
+            => TrySwap(earlier, earlier.customName, localNow(), environment, order, out saved);
+
+        /// <summary>Changes only the name. The date stays.</summary>
+        public bool TryRename(SavedLayout earlier, string name, out SavedLayout saved)
+            => TrySwap(earlier, name, earlier.SavedAt, earlier.environment, earlier.Order, out saved);
+
+        /// <summary>Removes the earlier file only after the new one is complete.</summary>
+        private bool TrySwap(SavedLayout earlier, string name, DateTime savedAt, EnvironmentData environment, CoinOrder order, out SavedLayout saved)
         {
-            if (!TryWrite(earlier.number, environment, order, out saved)) return false;
+            if (!TryWrite(earlier.number, name, savedAt, environment, order, out saved)) return false;
             if (TryDelete(earlier)) return true;
 
             // Never two layouts with the same number: take the new one back.
@@ -87,11 +102,11 @@ namespace Soroka.Core
             }
         }
 
-        private bool TryWrite(int number, EnvironmentData environment, CoinOrder order, out SavedLayout saved)
+        private bool TryWrite(int number, string name, DateTime savedAt, EnvironmentData environment, CoinOrder order, out SavedLayout saved)
         {
             // Its own copy, so building further never changes what was saved.
             var copy = JsonUtility.FromJson<EnvironmentData>(environment.ToJson());
-            saved = new SavedLayout(number, localNow(), order, copy);
+            saved = new SavedLayout(number, name, savedAt, order, copy);
 
             List<string> problems = saved.Validate();
             if (problems.Count > 0)

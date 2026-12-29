@@ -6,7 +6,7 @@ Tested on Muhamad's Quest 3S. Last update: 2026-12-29.
 | # | Problem | Status | Notes |
 |---|---|---|---|
 | P1 | No proper way to end a round; thumbstick gesture ends it without saving; End buttons have "No Function" / invisible | Fixed | Step 7, part 2: an End button on the score panel asks first, saves the round and shows a summary. Holding Y or B for 2 seconds does the same. Tested on the headset |
-| P2 | Participant ID can't be entered; every file is P001 | Open | Refactor step 7 |
+| P2 | Participant ID can't be entered; every file is P001 | Fixed | Migration step 7, part 3: patient screen, "New patient" and our own keyboard. Tested on the headset 2026-12-29 |
 | P3 | Objects outside the walls | Resolved | Caused by an old room scan; rescan when the room changes |
 | P4 | Menus fixed in space, not in front of the user. Sometimes they open far away or reversed | Fixed | Step 7, part 1: every menu opens in front of the person. Tested on the headset |
 | P5 | Auto difficulty buttons did nothing | Fixed | Direct calls to SetDifficulty*; real level rules come with the refactor (see DECISIONS) |
@@ -31,6 +31,7 @@ Tested on Muhamad's Quest 3S. Last update: 2026-12-29.
 | P24 | In another room only a circle around the person is visible, the rest is white | Resolved | A headset setting, not the app. Close the app and open it again in the new room |
 | P25 | A room that is scanned again can count as another room | Open | Reported on the headset 2026-12-23. The headset gives each scan an id, and the app compares ids. In the logs of that day, the first room got its old id back at 15:45, so this does not always happen. The layouts still open. Workaround: fix the positions with Change and save as a new layout |
 | P26 | The Auto menu opened with Right and Easy in yellow, while the game used Both and Medium | Fixed | Found in the code. The colors and the real choice were kept in two places. Since step 6 `AutoChoices` keeps both. Tested on the headset |
+| P27 | A round only starts after both controllers are put down | Open | The headset looks for either hands or controllers. Meta's mode for both was tried on 2026-12-29 and taken out, because pinching buttons with hands stopped working (see DECISIONS.md) |
 
 ## Test log
 - 2026-12-20: full baseline test (P1–P16 checks). Quick-wins branch confirmed P5, P8, P11 fixed; P15 seen twice.
@@ -48,3 +49,6 @@ Tested on Muhamad's Quest 3S. Last update: 2026-12-29.
 - 2026-12-29: new menus (migration step 7, part 1). Hadar reports that everything works on the headset. Logs checked (1 session, 3 rounds: 2 Auto, 1 Manual): scores and counts in every summary agree with the events, the wrong-order rule worked, and motion runs at 50 Hz (longest gap 0.03 s).
 - 2026-12-29: score panel, End button and summary (migration step 7, part 2). Hadar reports that everything works on the headset. Logs checked (2 sessions, 7 rounds: 4 Auto, 1 Manual, 2 Preset; 4 of them ended early): scores and counts in every summary agree with the events, the wrong-order rule worked, and motion runs at 50 Hz (longest gap 0.04 s).
   - These logs have no round from a saved layout and no round stopped with Y or B. Check both in the test of part 2.
+- 2026-12-29: patient code, New patient and layout names (migration step 7, part 3). Hadar reports that everything works on the headset. Logs checked (3 sessions, 5 rounds: 3 Auto, 1 Manual, 1 Preset): the code is in every file, scores and counts in every summary agree with the events, and motion runs at 50 Hz.
+  - The same code typed again after "New patient" gets its own folder with the date and time, next to the earlier one: `P014/2026-12-29_12-50-38` and `P014/2026-12-29_12-52-10`.
+  - A renamed layout has its new name inside its file and in the round's `round_start` event. The file name still says `Layout_7`.

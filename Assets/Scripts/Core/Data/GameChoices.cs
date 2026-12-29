@@ -1,15 +1,24 @@
 namespace Soroka.Core
 {
     /// <summary>
-    /// What the clinician chose in the menus. It stays between rounds, until Reset or until the app closes.
+    /// What the clinician chose in the menus. It stays between rounds, until Reset (a new patient) or until the app closes.
     /// </summary>
     public sealed class GameChoices
     {
         public const int MaxCount = 10;
+        public const int MaxCodeLength = 20;
         private const int StartCount = 5;
 
         // Kept while "Any order" is chosen, so that "In order" brings the same list back.
         private CoinOrder orderList;
+        private string patientCode;
+
+        /// <summary>Always in capitals, so p014 and P014 are the same patient. Empty: no code.</summary>
+        public string PatientCode
+        {
+            get => patientCode;
+            set => patientCode = SessionInfo.NormalizeId(value).ToUpperInvariant();
+        }
 
         public PlaySide Side { get; set; }
         public Difficulty Difficulty { get; set; }
@@ -25,6 +34,7 @@ namespace Soroka.Core
         /// <summary>Everything as it is when the app opens.</summary>
         public void Reset()
         {
+            PatientCode = "";
             Side = PlaySide.Both;
             Difficulty = Difficulty.Medium;
             Coins = Viruses = Chairs = StartCount;
