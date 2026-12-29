@@ -1,5 +1,6 @@
 using System;
 using System.Linq;
+using Meta.XR.MRUtilityKit;
 using Oculus.Interaction;
 using Soroka.Core;
 using Soroka.EditorTools;
@@ -12,7 +13,7 @@ using UnityEngine.SceneManagement;
 using Object = UnityEngine.Object;
 
 /// <summary>
-/// Menu command that adds the game to the scene: the three modes and their menus. It also switches the old menus off.
+/// Menu command that adds the game to the scene: the three modes and their menus.
 /// It can be run again at any time. It does not save: Hadar checks the scene and saves it.
 /// It is in this folder, not in Scripts/Editor, because it uses the scripts of the modes and menus.
 /// </summary>
@@ -50,16 +51,16 @@ internal static class AutoModeInstaller
         }
 
         EditorSceneManager.MarkSceneDirty(scene);
-        Debug.Log("[Soroka] The three modes and the new menus are in the scene, and the old menus are off. Save the scene to keep it.");
+        Debug.Log("[Soroka] The three modes and their menus are in the scene. Save the scene to keep it.");
         EditorUtility.DisplayDialog("Soroka",
-            "The three modes and the new menus are in the scene, and the old menus are off.\n\nSave the scene now with File > Save.", "OK");
+            "The three modes and their menus are in the scene.\n\nSave the scene now with File > Save.", "OK");
     }
 
     private static void AddTo(Scene scene)
     {
-        MenuController oldMenu = Only<MenuController>();
+        EffectMesh roomMesh = Only<EffectMesh>();
         OVRCameraRig rig = Only<OVRCameraRig>();
-        Only<PointableCanvasModule>(); // The new menus get their presses from it.
+        Only<PointableCanvasModule>(); // The menus get their presses from it.
 
         foreach (string prefab in CoinPrefabs) CoinShape.MakePrefabRound(PrefabFolder + prefab + ".prefab");
         foreach (string prefab in ObjectPrefabs) PrefabCleanup.RemoveAgentsFromPrefab(PrefabFolder + prefab + ".prefab");
@@ -110,9 +111,11 @@ internal static class AutoModeInstaller
         ScorePanel score = scoreObject.AddComponent<ScorePanel>();
         SceneWiring.Set(score, ("panel", scorePlace));
 
+        ChoicePanel choices = game.AddComponent<ChoicePanel>();
+        SceneWiring.Set(choices, ("panel", panel));
         GameMenus menus = game.AddComponent<GameMenus>();
         PatientMenu patient = game.AddComponent<PatientMenu>();
-        SceneWiring.Set(patient, ("panel", panel), ("keyboard", keyboard), ("sessionManager", session), ("menus", menus));
+        SceneWiring.Set(patient, ("panel", panel), ("list", choices), ("keyboard", keyboard), ("sessionManager", session), ("menus", menus));
 
         RoundFlow flow = game.AddComponent<RoundFlow>();
         SceneWiring.Set(flow, ("sessionManager", session), ("logging", logging), ("player", player), ("room", room),
@@ -128,8 +131,6 @@ internal static class AutoModeInstaller
             ("helpText", CreateText("Building help", game.transform, 0.7f, 0.5f, 0.3f)),
             ("nameText", CreateText("Object name", game.transform, 0.5f, 0.08f, 0.25f)));
 
-        ChoicePanel choices = game.AddComponent<ChoicePanel>();
-        SceneWiring.Set(choices, ("panel", panel));
         LayoutMenus layouts = game.AddComponent<LayoutMenus>();
         SceneWiring.Set(layouts, ("flow", flow), ("room", room), ("editor", editor), ("panel", choices), ("summary", summary), ("keyboard", keyboard));
 
@@ -139,32 +140,9 @@ internal static class AutoModeInstaller
         SceneWiring.Set(preset, ("flow", flow), ("room", room), ("layouts", layouts), ("panel", choices), ("menus", menus));
 
         SceneWiring.Set(menus, ("panel", panel), ("flow", flow), ("layouts", layouts),
-            ("autoMode", auto), ("manualMode", manual), ("presetMode", preset), ("patient", patient), ("roomMesh", oldMenu.effectMeshObject));
+            ("autoMode", auto), ("manualMode", manual), ("presetMode", preset), ("patient", patient), ("roomMesh", roomMesh.gameObject));
 
-        SwitchOldMenusOff(oldMenu);
         AssetDatabase.SaveAssets();
-    }
-
-    /// <summary>The old menus stay in the scene, switched off, until the new ones work on the headset.</summary>
-    private static void SwitchOldMenusOff(MenuController oldMenu)
-    {
-        LeftHandMenuActivator handMenu = Only<LeftHandMenuActivator>();
-        handMenu.enabled = false;
-        KeepChange(handMenu);
-
-        foreach (GameObject menu in new[] { oldMenu.mainMenuPanel, oldMenu.settingsGroup, oldMenu.manualPanel, handMenu.bubbleMenu })
-        {
-            if (menu == null) throw new InvalidOperationException("One of the old menus was not found.");
-            menu.SetActive(false);
-            KeepChange(menu);
-        }
-    }
-
-    // A change to a part of a prefab is only saved with the scene when Unity is told about it.
-    private static void KeepChange(Object changed)
-    {
-        EditorUtility.SetDirty(changed);
-        PrefabUtility.RecordPrefabInstancePropertyModifications(changed);
     }
 
     private static OVRHand Hand(OVRCameraRig rig, string anchorName)

@@ -106,7 +106,7 @@ Why separate files: every row in a file has the same meaning, so analysis needs 
 | `Core/Auto/RoomShape`, `ReachMap` | The floor and furniture seen from above, and where the patient can walk |
 | `Core/Auto/ReadyCheck` | Bare hand raised, then a 5-second countdown; starts over when the headset is taken off or the head moves far |
 | `Quest/QuestRoom` | Reads the room scan and puts the room anchor on the scanned floor |
-| `New/AutoMode` | Connects the current settings menu to the generator. Since step 4 the messages and countdown are in `New/RoundFlow` |
+| `New/AutoMode` | Connects the Automatic menu (`GameMenus`) to the generator. The messages and countdown are in `New/RoundFlow` |
 
 - **Soroka > 3. Add the new modes to the game scene** adds the object `Game modes (new)` to `NM.unity`, puts `QuestPlayer` on the camera rig, and since step 7 adds the new menus and switches the old ones off. It can be run again; save the scene afterwards. It rebuilds that object, so do not add anything to it by hand.
 - `Core/Data/GameChoices` holds the chosen side, difficulty, counts and coin order (since step 7).
@@ -153,17 +153,16 @@ Why separate files: every row in a file has the same meaning, so analysis needs 
 | `MenuLook` | The colors and round corners, taken from Soroka Hands |
 | `MessageScreen` | Messages without buttons: before a round, the countdown, and short notices. In the panel of the menus |
 | `Keyboard` | The screen for typing a patient code or a layout name |
-| `PatientMenu` | The first screen of the app, typing the patient code, and "New patient". The code is kept in `GameChoices`; `RoundFlow` gives it to every round |
+| `PatientMenu` | The first screen of the app, the list of earlier patients (`Core/Logging/EarlierPatients`), typing the patient code, and "New patient". The code is kept in `GameChoices`; `RoundFlow` gives it to every round |
 | `GameMenus` | The main menu with the patient code, the Automatic menu and the "Build it yourself" menu |
 
 - The menus are made by code when the app starts. There is no menu prefab, and nothing to place in the scene.
 - The names on the screen are Automatic, Build it yourself and Saved layouts. In the code and in the logs they are still Auto, Manual and Preset.
-- Step 7 is done in 5 parts on one branch: 1. new look and menus in front of the user, 2. score panel, End button and summary, 3. typing the patient code and layout names, 4. layout screens and start messages, 5. deleting the old menus.
+- Step 7 was done in 5 parts on one branch: 1. new look and menus in front of the user, 2. score panel, End button and summary, 3. typing the patient code and layout names, 4. layout screens and start messages, 5. deleting the old menus.
 
-## What is left of the old game (after step 6)
+## What is left of the old game (after step 7)
 | What | Why it is still there |
 |---|---|
-| `New/MenuController`, `RowCounterController`, `LeftHandMenuActivator`, `AutoChoices`, `PanelButton`, `Assets/Prefab/GameObject.prefab` | The old menus. Switched off by menu command 3 since step 7. Deleted in the last part of step 7 |
 | `Assets/Prefab/obstecale.prefab`, `Walkable Quad.prefab`, and `Nav mesh` in the scene | Invisible boxes on the scanned furniture and floor. They may help stop the player from falling (P15), so check them in step 9. The walking map itself is gone |
 
 ## Migration plan (each step = one branch, tested on the headset)
@@ -174,6 +173,6 @@ Why separate files: every row in a file has the same meaning, so analysis needs 
 4. Manual mode on the new core (ManualBuilder; fixes P7, P12, P17).
 5. Preset as save/load (PresetStore, room warning, no timer).
 6. Delete the old scripts, prefabs and scenes. Done 2026-12-23. (See "What is left of the old game".)
-7. New display layer in the Soroka Hands style: menus in front of the user, End button, participant ID, score panel, summary (P1, P2, P4, P9, P13, P16). Also typing a name for a saved layout, together with the patient code.
+7. New display layer in the Soroka Hands style: menus in front of the user, End button, participant ID, score panel, summary (P1, P2, P4, P9, P13, P16). Also typing a name for a saved layout, together with the patient code. Done 2026-12-29. (See "Menus (step 7)".)
 8. Auto difficulty levels as defined in DECISIONS.md; hand tracking for patient sessions, controllers for clinician set-up.
 9. P15 (player falling) if not already solved, and whether the invisible boxes of `Nav mesh` are still needed; then chairs that move when touched (last).

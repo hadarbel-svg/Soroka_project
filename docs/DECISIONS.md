@@ -101,7 +101,7 @@ The numbers are in `ManualRules.cs`.
 - **Another room**: a warning, no refusal. Changed and saved there, it always becomes a new layout of that room. The whole layout can't be turned at once for now.
 - **Objects that do not fit** (outside the floor or safety boundary, or a chair in real furniture) are red and left out of the round. They stay in the saved layout. At least 1 coin must fit.
 - **After a round**: Manual offers Repeat, "Save this layout" and Main menu. Preset offers Repeat and Layouts list, and "Save this layout" if it was changed.
-- **Leaving** a layout that is not saved asks "This layout is not saved. Leave?". Only the old menu at the left hand leaves without asking (until step 7).
+- **Leaving** a layout that is not saved asks "This layout is not saved. Leave?".
 - **Holding Y or B** during a round ends and saves it and shows the summary, in every mode (Auto since step 7). Before the round it goes back to the mode's own menu.
 - **Hands and controllers** both work on all these menus. Building needs controllers.
 
@@ -119,7 +119,7 @@ The numbers are in `ManualRules.cs`.
 - **End button**: on the score panel, pressed by pointing and pinching. It asks "End the round?" with End and Continue, and the round keeps running meanwhile. Holding Y or B for 2 seconds stays.
 - **Score panel**: small, slightly above eye level, follows the patient. Score, "Coins 3 of 8" and a progress bar. No clock.
 - **Summary**: "Well done!" with score, coins and time in large text, and hits and wrong-order touches in small text. It stays until someone presses a button. After an Automatic round: Repeat (same settings, new places), Change settings and Main menu.
-- **Patient code**: the app opens on a patient screen with "Type code" and "Continue without code". The main menu shows the code and a "New patient" button. Names are allowed for now, up to 20 characters. Always capitals. An empty box means no code. "Used before" is shown when the code already has logs on the headset. It can be changed until the first round, and after that only with "New patient".
+- **Patient code**: the app opens on "Who is playing?" with "Choose an earlier patient", "Type a new code" and "Continue without code". The list shows every code that has logs on this headset, the latest first; it is read from the log folders, so deleting a patient's logs also removes them from the list. The main menu shows the code and a "New patient" button. Names are allowed for now, up to 20 characters. Always capitals. An empty box means no code. "Used before" is shown when the code already has logs on the headset. It can be changed until the first round, and after that only with "New patient".
 - **New patient** closes the log folder, clears the code and returns all settings to their starting values. Saved layouts stay.
 - **Keyboard**: our own, in the menu. English letters, numbers, dash, space, delete, clear and Done.
 - **Layout names**: saving opens the keyboard with the automatic name as a grey shadow, so typing replaces it. A saved layout has a Rename button, which keeps its date. Up to 24 characters. The name is also in the file name, for example `Layout_7_Easy_2026-12-29_12-56-57.json`. Files from before 2026-12-29 keep their old file name until they are renamed or replaced.

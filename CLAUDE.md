@@ -37,7 +37,7 @@ A clinician sets up each session. Every session produces CSV logs used for clini
 6. Compare the CSV numbers with what happened in the headset, and record the result in docs/PROBLEMS.md.
 
 ## Known gotchas
-- The menus are made by code when the app starts (`New/Menus/`), so they are not visible in the scene. The old menu objects (`menu`, `Setting`, `Manaulmenu`, `BubbleMenuContainer`) are switched off on purpose. Do not switch them on again.
+- The menus are made by code when the app starts (`New/Menus/`), so they are not visible in the scene.
 - `OVRInput.GetLocalControllerPosition` is tracking-space, not world space. Use the hand/controller anchor transforms for world positions.
 - The player rig (`PlayerController` with FirstPersonLocomotor + Rigidbody) can free-fall on the first launch after install (P15).
 - In the editor, CSV logs are written to the Windows Downloads folder; on the Quest to `Application.persistentDataPath`.

@@ -54,8 +54,8 @@ public class GameMenus : MonoBehaviour
                 TMPro.TextAlignmentOptions.Left);
             if (patient.CanChangeCode)
             {
-                page.Button(width - Edge - 2 * small - 22f, 192f, small, 60f, code.Length > 0 ? "Change code" : "Type code",
-                    () => patient.TypeCode(() => ShowMain(""), () => ShowMain("")));
+                page.Button(width - Edge - 2 * small - 22f, 192f, small, 60f, code.Length > 0 ? "Change code" : "Add code",
+                    () => patient.Open(() => ShowMain(""), () => ShowMain("")));
             }
             page.Button(width - Edge - small - 12f, 192f, small, 60f, "New patient",
                 () => patient.AskNew(() => ShowMain(""), () => ShowMain("")));
