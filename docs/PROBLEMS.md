@@ -51,4 +51,6 @@ Tested on Muhamad's Quest 3S. Last update: 2026-12-29.
   - These logs have no round from a saved layout and no round stopped with Y or B. Check both in the test of part 2.
 - 2026-12-29: patient code, New patient and layout names (migration step 7, part 3). Hadar reports that everything works on the headset. Logs checked (3 sessions, 5 rounds: 3 Auto, 1 Manual, 1 Preset): the code is in every file, scores and counts in every summary agree with the events, and motion runs at 50 Hz.
   - The same code typed again after "New patient" gets its own folder with the date and time, next to the earlier one: `P014/2026-12-29_12-50-38` and `P014/2026-12-29_12-52-10`.
-  - A renamed layout has its new name inside its file and in the round's `round_start` event. The file name still says `Layout_7`.
+  - A renamed layout has its new name inside its file and in the round's `round_start` event. The file name still said `Layout_7`; since part 4 the typed name is in it too.
+- 2026-12-29: layout screens and start messages (migration step 7, part 4). Hadar reports that everything works on the headset. Logs checked (2 sessions, 4 rounds: 3 Auto, 1 Preset): scores and counts in every summary agree with the events, the named layout and its changed coin order are logged, and motion runs at 50 Hz (longest gap 0.05 s).
+  - One Auto round ran for 93 seconds without a touch and ended because the app was closed. It was saved correctly.

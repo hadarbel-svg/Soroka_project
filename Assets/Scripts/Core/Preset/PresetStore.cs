@@ -137,7 +137,10 @@ namespace Soroka.Core
 
         private string FreePath(SavedLayout layout)
         {
-            string first = Path.Combine(folder, string.Format(CultureInfo.InvariantCulture, "Layout_{0}_{1:yyyy-MM-dd_HH-mm-ss}", layout.number, layout.SavedAt));
+            // For example Layout_3_Left_side_2026-12-23_14-40-05. Only for people: the game reads the name inside the file.
+            string name = string.IsNullOrEmpty(layout.customName) ? "" : LogPaths.SafeName(layout.customName) + "_";
+            string first = Path.Combine(folder,
+                string.Format(CultureInfo.InvariantCulture, "Layout_{0}_{1}{2:yyyy-MM-dd_HH-mm-ss}", layout.number, name, layout.SavedAt));
             string path = first + Extension;
             for (int n = 2; File.Exists(path); n++) path = first + "_" + n + Extension;
             return path;

@@ -85,7 +85,7 @@ public sealed class MenuPage
         for (int i = 0; i < choices.Length; i++)
         {
             Button(x + i * (each + gap), y, each, height, choices[i].Label, choices[i].OnPress,
-                choices[i].IsChosen ? ButtonLook.Chosen : ButtonLook.Normal);
+                choices[i].Look);
         }
     }
 
@@ -105,6 +105,14 @@ public sealed class MenuPage
             place.GetComponent<Button>().interactable = works;
             AddText(place, 0f, 0f, button, height, sign, 34f, works ? MenuLook.Ink : MenuLook.Muted, true, TextAlignmentOptions.Center);
         }
+    }
+
+    /// <summary>About how many lines a text needs. A text that is still too long becomes a little smaller by itself.</summary>
+    public static int LineCount(string text, int lettersPerLine)
+    {
+        int lines = 0;
+        foreach (string line in text.Split('\n')) lines += 1 + line.Length / lettersPerLine;
+        return lines;
     }
 
     // ---------- The parts ----------

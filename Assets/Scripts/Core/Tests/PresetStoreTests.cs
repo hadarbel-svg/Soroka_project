@@ -109,6 +109,7 @@ namespace Soroka.Core.Tests
             Assert.AreEqual("Layout 1", store.NextAutomaticName());
             Assert.IsTrue(store.TrySaveNew(Build.OneOfEach(), CoinOrder.Any, out SavedLayout saved, "Left side"));
             Assert.AreEqual("Left side, 23 Dec 14:40", saved.Title);
+            Assert.AreEqual("Layout_1_Left_side_2026-12-23_14-40-05.json", Path.GetFileName(saved.file));
             Assert.AreEqual("Left side 2026-12-23 14:40:05", saved.LogName);
             Assert.AreEqual("Layout 2", store.NextAutomaticName());
 
@@ -126,6 +127,7 @@ namespace Soroka.Core.Tests
             List<SavedLayout> all = store.LoadAll(out _);
             Assert.AreEqual(1, all.Count);
             Assert.AreEqual("Easy, 23 Dec 14:40", all[0].Title);
+            Assert.AreEqual("Layout_1_Easy_2026-12-23_14-40-05.json", Path.GetFileName(all[0].file));
             Assert.AreEqual(1, all[0].number);
             Assert.AreEqual(saved.Order.ToLogText(), all[0].Order.ToLogText());
             Assert.AreEqual(4, all[0].environment.objects.Count);

@@ -40,6 +40,8 @@ public class MenuPanel : MonoBehaviour
 
     public bool IsOpen { get; private set; }
 
+    public bool IsShowing(string name) => IsOpen && screenName == name;
+
     private void Awake()
     {
         var panel = new GameObject("Menu", typeof(RectTransform));
@@ -132,6 +134,12 @@ public class MenuPanel : MonoBehaviour
     {
         isPlaced = place.Place();
         canvas.gameObject.SetActive(isPlaced);
+    }
+
+    private void OnApplicationPause(bool isPaused)
+    {
+        // Taking the headset off pauses the app, so LateUpdate may never see that it was off.
+        if (isPaused) wasWorn = false;
     }
 
     // After Update, so the head already has this frame's position.

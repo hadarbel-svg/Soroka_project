@@ -96,6 +96,8 @@ internal static class AutoModeInstaller
         SceneWiring.Set(panel, ("player", player));
         SummaryScreen summary = game.AddComponent<SummaryScreen>();
         SceneWiring.Set(summary, ("panel", panel));
+        MessageScreen message = game.AddComponent<MessageScreen>();
+        SceneWiring.Set(message, ("panel", panel));
         Keyboard keyboard = game.AddComponent<Keyboard>();
         SceneWiring.Set(keyboard, ("panel", panel));
 
@@ -114,7 +116,7 @@ internal static class AutoModeInstaller
 
         RoundFlow flow = game.AddComponent<RoundFlow>();
         SceneWiring.Set(flow, ("sessionManager", session), ("logging", logging), ("player", player), ("room", room),
-            ("text", CreateText("Message", game.transform, 1.4f, 0.8f, 0.6f)), ("score", score), ("menus", menus));
+            ("message", message), ("score", score), ("menus", menus));
 
         AutoMode auto = game.AddComponent<AutoMode>();
         SceneWiring.Set(auto, ("flow", flow), ("spawner", spawner), ("room", room), ("menus", menus), ("summary", summary));

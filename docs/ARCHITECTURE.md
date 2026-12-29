@@ -138,7 +138,7 @@ Why separate files: every row in a file has the same meaning, so analysis needs 
 | `New/LayoutMenus` | Everything around one open layout, for Manual and Preset: play, repeat, save, change, delete, leave |
 | `New/ChoicePanel` | The screens around a layout: a text and buttons, shown in the `MenuPanel` of step 7 |
 
-- Files: `Presets/Layout_<number>_<date_time>.json`, next to `Logs` in the app's folder. The `adb pull` command in CLAUDE.md copies both. Installing a new build keeps them; uninstalling the app deletes them.
+- Files: `Presets/Layout_<number>_<name>_<date_time>.json` (no name when nobody typed one), next to `Logs` in the app's folder. The `adb pull` command in CLAUDE.md copies both. Installing a new build keeps them; uninstalling the app deletes them.
 - Whether objects fit is checked when a layout is opened and again when the round starts (`ManualBuilder.FitsInRoom`). `Finish` gives the whole layout, for saving. `FinishForRound` gives only what fits.
 - A mode with `IRoundMode.HasOwnMenus` gets its own screen after a round. Auto has none, so it still returns to the main menu.
 - In Preset mode the `details` of `round_start` hold `layout` (name and date), `changed`, `other_room`, `left_out` and `coin_order`.
@@ -151,6 +151,7 @@ Why separate files: every row in a file has the same meaning, so analysis needs 
 | `SummaryScreen` | The screen after every round, in the panel of the menus. The mode gives the buttons |
 | `MenuPage` | Puts texts, cards and buttons on the panel |
 | `MenuLook` | The colors and round corners, taken from Soroka Hands |
+| `MessageScreen` | Messages without buttons: before a round, the countdown, and short notices. In the panel of the menus |
 | `Keyboard` | The screen for typing a patient code or a layout name |
 | `PatientMenu` | The first screen of the app, typing the patient code, and "New patient". The code is kept in `GameChoices`; `RoundFlow` gives it to every round |
 | `GameMenus` | The main menu with the patient code, the Automatic menu and the "Build it yourself" menu |

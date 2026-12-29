@@ -96,17 +96,18 @@ public class LayoutMenus : MonoBehaviour, IRoundMode
         stage = Stage.Layout;
         editor.ShowAll(true);
 
-        string text = Describe() + NoticeLine(notice);
-        Choice play = editor.Builder.HasFittingCoin ? new Choice("Play", Play) : null;
+        string title = saved != null ? saved.Name : "New layout", text = Describe(), notices = Notices(notice);
+        Choice play = editor.Builder.HasFittingCoin ? new Choice("Play", Play, ButtonLook.Main) : null;
         if (isPreset)
         {
-            panel.Show(text, new[] { play, SaveChoice(), new Choice("Coin order", () => ShowCoinOrder()), new Choice("Change", Build) },
-                left: new Choice("Delete", AskDelete), middle: RenameChoice(), right: new Choice("Back", Leave));
+            panel.Show(title, text, notices,
+                new[] { play, SaveChoice(), new Choice("Coin order", () => ShowCoinOrder()), new Choice("Change the objects", Build) },
+                left: new Choice("<  Saved layouts", Leave), middle: RenameChoice(), right: new Choice("Delete", AskDelete));
         }
         else
         {
-            panel.Show(text, new[] { play, SaveChoice(), new Choice("Back to building", Build) },
-                middle: RenameChoice(), right: new Choice("Main menu", Leave));
+            panel.Show(title, text, notices, new[] { play, SaveChoice(), new Choice("Back to building", Build) },
+                left: new Choice("<  Main menu", Leave), middle: RenameChoice());
         }
     }
 
@@ -142,7 +143,7 @@ public class LayoutMenus : MonoBehaviour, IRoundMode
             int moved = row;
             choices.Add(new Choice($"Move \"{EventDescriptions.SizeText(order.Sizes[row])}\" up", () => ChooseOrder(order.MoveUp(moved))));
         }
-        panel.Show(OrderText(), choices, right: new Choice("Done", () => ShowLayout()));
+        panel.Show("Coin order", OrderText(), "", choices, right: new Choice("Done", () => ShowLayout(), ButtonLook.Main));
     }
 
     private void ChooseOrder(CoinOrder chosen)
@@ -159,16 +160,20 @@ public class LayoutMenus : MonoBehaviour, IRoundMode
 
     private string Describe()
     {
-        ManualBuilder builder = editor.Builder;
-        string text = saved != null ? $"<b>{saved.Title}</b>" : "<b>New layout</b>";
-        if (!IsSaved) text += " (not saved)";
-        text += "\n" + EventDescriptions.Contents(builder.Finish(order, roomId)) + "\n" + OrderText();
+        string state = saved == null ? "Not saved yet" : $"Saved {saved.SavedAtText}" + (IsSaved ? "" : ", with changes that are not saved");
+        return state + "\n" + EventDescriptions.Contents(editor.Builder.Finish(order, roomId)) + "\n" + OrderText();
+    }
 
-        if (IsFromOtherRoom) text += "\n<color=yellow>Saved in another room. Objects can be shifted or turned.</color>";
+    private string Notices(string notice)
+    {
+        ManualBuilder builder = editor.Builder;
         int all = builder.Objects.Count, fit = builder.FittingCount;
-        if (fit < all) text += $"\n<color=yellow>{fit} of {all} objects fit. The red ones are left out.</color>";
-        if (!builder.HasFittingCoin) text += "\n<color=yellow>To play, at least 1 coin must fit.</color>";
-        return text;
+        var lines = new List<string>();
+        if (!string.IsNullOrEmpty(notice)) lines.Add(notice);
+        if (IsFromOtherRoom) lines.Add("Saved in another room. Objects can be shifted or turned.");
+        if (fit < all) lines.Add($"{fit} of {all} objects fit. The red ones are left out.");
+        if (!builder.HasFittingCoin) lines.Add("To play, at least 1 coin must fit.");
+        return string.Join("\n", lines);
     }
 
     // Three sizes in the list, also those without a coin, because the list itself can be changed.
@@ -179,8 +184,6 @@ public class LayoutMenus : MonoBehaviour, IRoundMode
         foreach (ObjectSize size in order.Sizes) names.Add(EventDescriptions.SizeText(size));
         return "Coin order: " + string.Join(", then ", names);
     }
-
-    private static string NoticeLine(string notice) => string.IsNullOrEmpty(notice) ? "" : $"\n<b>{notice}</b>";
 
     // ---------- What the buttons do ----------
 
@@ -214,12 +217,11 @@ public class LayoutMenus : MonoBehaviour, IRoundMode
             AskName();
             return;
         }
-        panel.Show($"Replace {saved.Name}, or save this as a new layout?", new[]
+        panel.Show("Save this layout", $"Replace {saved.Name}, or save this as a new layout?", "", new[]
         {
             new Choice($"Replace {saved.Name}", Replace),
-            new Choice("Save as new", AskName),
-            new Choice("Cancel", () => ShowCurrent())
-        });
+            new Choice("Save as new", AskName)
+        }, left: new Choice("<  Back", () => ShowCurrent()));
     }
 
     private void AskName() => TypeName("Name this layout", store.NextAutomaticName(), SaveNew);
@@ -274,9 +276,9 @@ public class LayoutMenus : MonoBehaviour, IRoundMode
 
     private void AskDelete()
     {
-        panel.Show($"Delete {saved.Title}?\nAre you sure? This cannot be undone.", new[]
+        panel.Show("Delete this layout?", $"{saved.Title}\nAre you sure? This cannot be undone.", "", new[]
         {
-            new Choice("Keep it", () => ShowLayout()),
+            new Choice("Keep it", () => ShowLayout(), ButtonLook.Main),
             new Choice("Delete it", Delete)
         });
     }
@@ -295,9 +297,9 @@ public class LayoutMenus : MonoBehaviour, IRoundMode
             LeaveNow("");
             return;
         }
-        panel.Show("This layout is not saved. Leave?", new[]
+        panel.Show("This layout is not saved. Leave?", "If you leave, it is lost.", "", new[]
         {
-            new Choice("Stay", () => ShowCurrent()),
+            new Choice("Stay", () => ShowCurrent(), ButtonLook.Main),
             new Choice("Leave without saving", () => LeaveNow(""))
         });
     }

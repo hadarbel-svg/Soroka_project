@@ -61,23 +61,26 @@ public class PresetMode : MonoBehaviour
         int pages = Math.Max(1, (saved.Count + ChoicePanel.MaxRows - 1) / ChoicePanel.MaxRows);
         page = Mathf.Clamp(page, 0, pages - 1);
 
-        string text = "<b>Saved layouts</b>";
-        if (pages > 1) text += $"\nPage {page + 1} of {pages}";
-        if (saved.Count == 0) text += "\nNothing is saved yet. Choose \"Build it yourself\" in the main menu, then save the layout.";
-        if (unreadable > 0) text += $"\n<color=yellow>Damaged files that could not be read: {unreadable}</color>";
-        if (notice.Length > 0) text += $"\n<b>{notice}</b>";
+        string text = saved.Count == 0
+            ? "Nothing is saved yet. Choose \"Build it yourself\" in the main menu, then save the layout."
+            : "The layouts of this room come first.";
+        if (pages > 1) text += $" Page {page + 1} of {pages}.";
+
+        var notices = new List<string>();
+        if (notice.Length > 0) notices.Add(notice);
+        if (unreadable > 0) notices.Add($"Damaged files that could not be read: {unreadable}");
 
         var choices = new List<Choice>();
         for (int i = page * ChoicePanel.MaxRows; i < saved.Count && choices.Count < ChoicePanel.MaxRows; i++)
         {
             SavedLayout layout = saved[i];
-            choices.Add(new Choice(LabelOf(layout), () => Open(layout)));
+            choices.Add(new Choice(LabelOf(layout), () => Open(layout), ButtonLook.Normal, EventDescriptions.Contents(layout.environment)));
         }
 
-        panel.Show(text, choices,
-            left: page > 0 ? new Choice("Previous", () => Turn(-1)) : null,
-            middle: page < pages - 1 ? new Choice("Next", () => Turn(1)) : null,
-            right: new Choice("Main menu", () => menus.GoToMain())); // This also calls Stop.
+        panel.Show("Saved layouts", text, string.Join("\n", notices), choices,
+            left: new Choice("<  Main menu", () => menus.GoToMain()), // This also calls Stop.
+            middle: page > 0 ? new Choice("Previous page", () => Turn(-1)) : null,
+            right: page < pages - 1 ? new Choice("Next page", () => Turn(1)) : null);
     }
 
     private void Turn(int pages)
@@ -88,8 +91,8 @@ public class PresetMode : MonoBehaviour
 
     private string LabelOf(SavedLayout layout)
     {
-        string where = layout.environment.roomId == room.RoomId ? "" : " (other room)";
-        return $"{layout.Title}{where}\n<size=70%>{EventDescriptions.Contents(layout.environment)}</size>";
+        string where = layout.environment.roomId == room.RoomId ? "" : ", other room";
+        return $"{layout.Name}   <size=70%>{layout.SavedAtText}{where}</size>";
     }
 
     private void Open(SavedLayout layout)

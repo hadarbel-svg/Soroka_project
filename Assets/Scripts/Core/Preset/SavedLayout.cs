@@ -47,8 +47,11 @@ namespace Soroka.Core
 
         public DateTime SavedAt => DateTime.ParseExact(savedAt, SavedAtFormat, CultureInfo.InvariantCulture);
 
+        /// <summary>For the screens, for example "23 Dec 14:40".</summary>
+        public string SavedAtText => SavedAt.ToString("d MMM HH:mm", CultureInfo.InvariantCulture);
+
         /// <summary>For the screens, for example "Layout 3, 23 Dec 14:40".</summary>
-        public string Title => $"{Name}, {SavedAt.ToString("d MMM HH:mm", CultureInfo.InvariantCulture)}";
+        public string Title => $"{Name}, {SavedAtText}";
 
         /// <summary>For the log, for example "Layout 3 2026-12-23 14:40:05". The date tells apart layouts that got the same number after a delete.</summary>
         public string LogName => $"{Name} {SavedAt.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture)}";

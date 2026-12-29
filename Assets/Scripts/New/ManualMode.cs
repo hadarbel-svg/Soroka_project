@@ -22,6 +22,6 @@ public class ManualMode : MonoBehaviour
 
         menus.Hide();
         layouts.OpenNew(shape, menus.Choices.CoinOrder, notice => menus.GoToMain(notice));
-        if (!shape.HasSafeArea) flow.ShowNotice("No safety boundary was found.\nOnly the room scan limits where objects can be.");
+        if (!shape.HasSafeArea) flow.ShowNotice("No safety boundary was found", "Only the room scan limits where objects can be.");
     }
 }

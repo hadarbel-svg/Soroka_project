@@ -306,7 +306,7 @@ public class LayoutEditor : MonoBehaviour
     {
         if (!Builder.HasCoin)
         {
-            flow.ShowNotice("Place at least 1 coin first.");
+            flow.ShowNotice("Place at least 1 coin first");
             return;
         }
 
