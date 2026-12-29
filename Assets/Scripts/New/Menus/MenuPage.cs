@@ -14,7 +14,7 @@ public enum ButtonLook
 
 /// <summary>
 /// Puts texts, cards and buttons on a menu. All places are measured from the top left corner, in the menu's own units
-/// (MenuPanel.MetresPerUnit).
+/// (the size is in MenuPanel).
 /// </summary>
 public sealed class MenuPage
 {
@@ -42,6 +42,17 @@ public sealed class MenuPage
     {
         Box(root, title, x, y, width, height, MenuLook.Card);
         Text(x + 24f, y + 18f, width - 48f, 34f, title, 24f, MenuLook.Ink, true);
+    }
+
+    public void Box(float x, float y, float width, float height, Color color) => Box(root, "Box", x, y, width, height, color);
+
+    /// <summary>A bar that is filled from the left.</summary>
+    /// <param name="part">From 0 (empty) to 1 (full).</param>
+    public void Bar(float x, float y, float width, float height, float part)
+    {
+        Box(x, y, width, height, MenuLook.Control);
+        // Never narrower than its round ends.
+        if (part > 0f) Box(x, y, Mathf.Max(height, width * Mathf.Min(part, 1f)), height, MenuLook.Accent);
     }
 
     /// <summary>A text that becomes a little smaller by itself when it does not fit.</summary>

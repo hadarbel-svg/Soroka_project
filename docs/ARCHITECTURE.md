@@ -106,7 +106,7 @@ Why separate files: every row in a file has the same meaning, so analysis needs 
 | `Core/Auto/RoomShape`, `ReachMap` | The floor and furniture seen from above, and where the patient can walk |
 | `Core/Auto/ReadyCheck` | Bare hand raised, then a 5-second countdown; starts over when the headset is taken off or the head moves far |
 | `Quest/QuestRoom` | Reads the room scan and puts the room anchor on the scanned floor |
-| `New/AutoMode` | Connects the current settings menu to the generator. Since step 4 the messages, countdown and score line are in `New/RoundFlow` |
+| `New/AutoMode` | Connects the current settings menu to the generator. Since step 4 the messages and countdown are in `New/RoundFlow` |
 
 - **Soroka > 3. Add the new modes to the game scene** adds the object `Game modes (new)` to `NM.unity`, puts `QuestPlayer` on the camera rig, and since step 7 adds the new menus and switches the old ones off. It can be run again; save the scene afterwards. It rebuilds that object, so do not add anything to it by hand.
 - `Core/Data/GameChoices` holds the chosen side, difficulty, counts and coin order (since step 7).
@@ -121,8 +121,8 @@ Why separate files: every row in a file has the same meaning, so analysis needs 
 | `Core/Manual/ManualRules` | The kinds of objects and the numbers for building |
 | `Core/Manual/BuildCopy` | What the clinician sees: the preview and the placed objects. Compares real shapes for overlap |
 | `Core/Data/CoinOrder` | Any order, or the order of the sizes. Has automatic tests |
-| `New/RoundFlow` | Shared by all modes: hand-over, countdown, score line, result, stop button. A mode only implements `IRoundMode` |
-| `New/TextInView` | Keeps a text in view: the score line and the building help |
+| `New/RoundFlow` | Shared by all modes: hand-over, countdown, score panel, ending a round. A mode only implements `IRoundMode`, and shows the summary with its own buttons |
+| `New/TextInView` | Keeps something in view: the panels of step 7 and the building help |
 | `New/LayoutEditor` | Reads the controllers while building, and shows the layout in the room. Until step 5 this was in `ManualMode` |
 | `New/ManualMode` | Opens an empty layout to build |
 
@@ -146,7 +146,9 @@ Why separate files: every row in a file has the same meaning, so analysis needs 
 ## Menus (step 7)
 | Script in `Assets/Scripts/New/Menus/` | What it does |
 |---|---|
-| `MenuPanel` | The one panel that every menu uses. Opens 1 m in front of the person, stays still, and comes back when they walk or turn away. Connects the buttons to the rays and fingers of the Meta Interaction SDK |
+| `MenuPanel` | A panel with texts and buttons. Every menu uses the same one; the score has its own. Opens 1 m in front of the person, stays still, and comes back when they walk or turn away. Connects the buttons to the rays and fingers of the Meta Interaction SDK |
+| `ScorePanel` | The score, the coins with a bar, and End with its question, during a round. The question goes away after 10 seconds without an answer |
+| `SummaryScreen` | The screen after every round, in the panel of the menus. The mode gives the buttons |
 | `MenuPage` | Puts texts, cards and buttons on the panel |
 | `MenuLook` | The colors and round corners, taken from Soroka Hands |
 | `GameMenus` | The main menu, the Automatic menu and the "Build it yourself" menu |

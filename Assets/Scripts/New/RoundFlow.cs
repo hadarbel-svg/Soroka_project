@@ -12,14 +12,8 @@ public interface IRoundMode
 
     bool HasSafeArea { get; }
 
-    /// <summary>
-    /// True: the mode shows its own menu after a round and when the hand-over is stopped.
-    /// False: RoundFlow shows the result and goes to the main menu.
-    /// </summary>
-    bool HasOwnMenus { get; }
-
-    /// <summary>Only for modes with their own menus: the round ended and is saved.</summary>
-    void ShowAfterRound(string result);
+    /// <summary>The round ended and is saved. The mode shows the summary, with its own buttons.</summary>
+    void ShowAfterRound(RoundSummary round);
 
     /// <summary>Called on every frame until the round starts. While it returns true, the countdown does not run.</summary>
     /// <param name="start">Where the patient is now, relative to the room anchor.</param>
@@ -37,30 +31,25 @@ public interface IRoundMode
 
 /// <summary>
 /// Everything around a round that all modes share: handing over the headset, the countdown,
-/// the score line, the result, and the button that stops a round. Simple messages until the new screens (migration step 7).
+/// the score panel, and ending a round.
 /// </summary>
 public class RoundFlow : MonoBehaviour
 {
-    private enum Stage { Menu, WaitingForPatient, Playing, ShowingResult }
+    private enum Stage { Menu, WaitingForPatient, Playing }
 
-    private const float ResultSeconds = 4f;
     private const float NoticeSeconds = 4f;
     private const float NoteSeconds = 6f;
     private const float HoldToStopSeconds = 2f;
 
-    // How far in front of the eyes, and how much above them, the text appears. In metres.
+    // How far in front of the eyes a message appears, in metres.
     private const float MessageDistance = 1.5f;
-    private const float ScoreDistance = 1.5f;
-    private const float ScoreAboveEyes = 0.2f;
-
-    private const float ScoreMayLag = 0.8f;
 
     [SerializeField] private SessionManager sessionManager;
     [SerializeField] private SessionLogging logging;
     [SerializeField] private QuestPlayer player;
     [SerializeField] private QuestRoom room;
     [SerializeField] private TextMeshPro text;
-    [SerializeField] private GameMenus menus;
+    [SerializeField] private ScorePanel score;
 
     private readonly ReadyCheck ready = new ReadyCheck();
     private Stage stage = Stage.Menu;
@@ -68,7 +57,6 @@ public class RoundFlow : MonoBehaviour
     private float textUntil = float.PositiveInfinity;
     private float noteUntil;
     private string note = "";
-    private TextInView score;
     private bool stopWasReleased;
     private float stopHeldSince = float.PositiveInfinity;
 
@@ -78,11 +66,7 @@ public class RoundFlow : MonoBehaviour
     public bool IsWaitingForPatient => stage == Stage.WaitingForPatient;
     public bool IsCountingDown => ready.IsCountingDown;
 
-    private void Awake()
-    {
-        score = new TextInView(text.transform, player, ScoreDistance, 0f, ScoreAboveEyes, ScoreMayLag);
-        HideText();
-    }
+    private void Awake() => HideText();
 
     private void OnEnable()
     {
@@ -121,8 +105,9 @@ public class RoundFlow : MonoBehaviour
     public void Stop()
     {
         if (stage == Stage.Menu) return;
-        stage = Stage.Menu; // First, so that OnRoundEnded does not show a result.
+        stage = Stage.Menu; // First, so that OnRoundEnded does not show the summary.
         sessionManager.EndRound(RoundEndReason.EndButton);
+        score.Hide();
         HideText();
     }
 
@@ -140,19 +125,13 @@ public class RoundFlow : MonoBehaviour
         if (HandleStopButton()) return;
 
         if (stage == Stage.WaitingForPatient) WaitForPatient();
-        else if (stage == Stage.Playing)
+        else if (stage == Stage.Playing && note.Length > 0 && Time.time >= noteUntil)
         {
-            if (note.Length > 0 && Time.time >= noteUntil)
-            {
-                note = "";
-                ShowScore();
-            }
-            score.Follow();
+            note = "";
+            ShowScore();
         }
 
-        if (Time.time < textUntil) return;
-        HideText();
-        if (stage == Stage.ShowingResult) menus.GoToMain(); // This also calls Stop.
+        if (Time.time >= textUntil) HideText();
     }
 
     private void OnApplicationPause(bool isPaused)
@@ -163,7 +142,7 @@ public class RoundFlow : MonoBehaviour
 
     /// <summary>
     /// Y on the left or B on the right controller, held for 2 seconds, ends and saves the round.
-    /// A simple way out until the End button of step 7. Returns true while the button is held.
+    /// This is the clinician's way, next to the End button of the score panel. Returns true while the button is held.
     /// </summary>
     private bool HandleStopButton()
     {
@@ -176,7 +155,7 @@ public class RoundFlow : MonoBehaviour
         {
             if (!wasHeld) return false;
             stopHeldSince = float.PositiveInfinity;
-            if (stage == Stage.Playing) ShowScore();
+            if (stage == Stage.Playing) HideText();
             return false;
         }
 
@@ -191,8 +170,7 @@ public class RoundFlow : MonoBehaviour
         if (Time.time - stopHeldSince >= HoldToStopSeconds)
         {
             stopHeldSince = float.PositiveInfinity;
-            if (!mode.HasOwnMenus) menus.GoToMain(); // This also calls Stop.
-            else if (stage == Stage.Playing) sessionManager.EndRound(RoundEndReason.EndButton);
+            if (stage == Stage.Playing) EndRound();
             else CancelHandOver();
         }
         return true;
@@ -221,7 +199,7 @@ public class RoundFlow : MonoBehaviour
             : ready.MustLowerHands ? "Lower both hands first, then raise one."
             : "Put the controllers down and give the headset to the patient.\n\nPatient: look straight ahead and raise a hand." +
               Line(mode.PatientNote) +
-              "\n\n<size=60%>To stop at any time: hold Y or B on a controller for 2 seconds." + Line(mode.ClinicianNote) +
+              "\n\n<size=60%>To end the round early: press End next to the score, or hold Y or B on a controller for 2 seconds." + Line(mode.ClinicianNote) +
               (mode.HasSafeArea ? "" : "\nNo safety boundary was found. Objects can appear anywhere in the scanned room.") + "</size>";
         ShowInFront();
 
@@ -245,11 +223,10 @@ public class RoundFlow : MonoBehaviour
             return;
         }
 
-        note = newNote.Length > 0 ? $"\n<size=60%>{newNote}</size>" : "";
+        note = newNote;
         noteUntil = Time.time + NoteSeconds;
 
-        text.gameObject.SetActive(true);
-        score.Place();
+        HideText();
         stage = Stage.Playing;
         if (!sessionManager.StartRound(config, environment)) LeaveHandOver("The round could not start. See the device log.");
     }
@@ -257,6 +234,7 @@ public class RoundFlow : MonoBehaviour
     private void LeaveHandOver(string problem)
     {
         stage = Stage.Menu;
+        score.Hide();
         HideText();
         mode.ReturnFromHandOver(problem);
     }
@@ -270,23 +248,15 @@ public class RoundFlow : MonoBehaviour
     {
         if (stage != Stage.Playing || round.EndReason == RoundEndReason.AppClosed) return;
 
-        string result = $"Well done!\nFinal score: {round.Score}\nCoins: {round.CoinsCollected} of {round.TotalCoins}";
-        if (mode.HasOwnMenus)
-        {
-            stage = Stage.Menu;
-            HideText();
-            mode.ShowAfterRound(result);
-            return;
-        }
-
-        stage = Stage.ShowingResult;
-        text.text = result;
-        ShowInFront();
-        textUntil = Time.time + ResultSeconds;
+        stage = Stage.Menu;
+        score.Hide();
+        HideText();
+        mode.ShowAfterRound(round);
     }
 
-    private void ShowScore()
-        => text.text = $"Score: {sessionManager.Round.Score}   Coins: {sessionManager.Round.CoinsCollected} of {sessionManager.Round.TotalCoins}{note}";
+    private void ShowScore() => score.Show(sessionManager.Round, note, EndRound);
+
+    private void EndRound() => sessionManager.EndRound(RoundEndReason.EndButton);
 
     private void ShowInFront()
     {

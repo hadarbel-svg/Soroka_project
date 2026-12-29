@@ -5,7 +5,7 @@ Tested on Muhamad's Quest 3S. Last update: 2026-12-29.
 
 | # | Problem | Status | Notes |
 |---|---|---|---|
-| P1 | No proper way to end a round; thumbstick gesture ends it without saving; End buttons have "No Function" / invisible | Open | Refactor step 7 (End button saves, summary, back to menu). In Auto, holding Y or B for 2 seconds ends and saves the round since step 3 (tested) |
+| P1 | No proper way to end a round; thumbstick gesture ends it without saving; End buttons have "No Function" / invisible | Fixed | Step 7, part 2: an End button on the score panel asks first, saves the round and shows a summary. Holding Y or B for 2 seconds does the same. Tested on the headset |
 | P2 | Participant ID can't be entered; every file is P001 | Open | Refactor step 7 |
 | P3 | Objects outside the walls | Resolved | Caused by an old room scan; rescan when the room changes |
 | P4 | Menus fixed in space, not in front of the user. Sometimes they open far away or reversed | Fixed | Step 7, part 1: every menu opens in front of the person. Tested on the headset |
@@ -13,7 +13,7 @@ Tested on Muhamad's Quest 3S. Last update: 2026-12-29.
 | P6 | Walking into chairs/viruses rarely detected in Auto | Fixed | Likely cause: the old code waits for a body part tagged `Player`, and none was found in `NM.unity`. Fixed in Auto by the new detection (step 3): body and hand hits on chairs and viruses are logged |
 | P7 | Manual counts each hit several times; two end routines | Fixed | New code in step 4: one hit is reported once, and there is one way to end |
 | P8 | Moving obstacles logged as viruses | Fixed | DynamicObstacle keeps its own tag |
-| P9 | Live score panel not visible | Open | In Auto, the old text was switched off and far too small to see. Step 3 shows a simple score line that follows the patient instead. Manual, Preset and the designed panel: display layer |
+| P9 | Live score panel not visible | Fixed | Step 7, part 2: a score panel follows the patient in every mode. Tested on the headset |
 | P10 | Movement log: one file per launch, no events, no tracking flag, end may be lost | Fixed | The new loggers write one folder per session, with events and tracking columns. The old movement log is removed since step 6 |
 | P11 | Each Auto hit cost 3 points | Fixed | One registration path in DestroyOnTouch |
 | P12 | Chairs never detected in Manual (body check starts 0.5 m above floor) | Fixed | The new detection reaches the floor. In Manual since step 4 |
@@ -46,4 +46,5 @@ Tested on Muhamad's Quest 3S. Last update: 2026-12-29.
 - 2026-12-23: old game removed (migration step 6). Hadar reports that all three modes, the menus and the yellow buttons work, and that no old screens appear. Logs checked (1 session, 5 rounds: 3 Auto, 1 Manual, 1 Preset): scores and counts in every summary agree with the events, the wrong-order rule worked, the loaded layout has the same positions as the saved file, and motion runs at 50 Hz (longest gap 0.04 s).
   - Only 1 coin of the 5 objects asked for fit in the Auto rounds (left side, a room not seen in earlier logs). So viruses and chairs were not in this test.
 - 2026-12-29: new menus (migration step 7, part 1). Hadar reports that everything works on the headset. Logs checked (1 session, 3 rounds: 2 Auto, 1 Manual): scores and counts in every summary agree with the events, the wrong-order rule worked, and motion runs at 50 Hz (longest gap 0.03 s).
+- 2026-12-29: score panel, End button and summary (migration step 7, part 2). Hadar reports that everything works on the headset. Logs checked (2 sessions, 7 rounds: 4 Auto, 1 Manual, 2 Preset; 4 of them ended early): scores and counts in every summary agree with the events, the wrong-order rule worked, and motion runs at 50 Hz (longest gap 0.04 s).
   - These logs have no round from a saved layout and no round stopped with Y or B. Check both in the test of part 2.

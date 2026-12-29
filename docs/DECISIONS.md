@@ -72,7 +72,7 @@ The numbers are in `AutoRules.cs` (the same for every difficulty) and `Difficult
 - **Safety boundary**: objects stay inside the scanned floor and also inside the largest rectangle that fits in the headset's safety boundary (the headset does not give the drawn line itself). Without a boundary, only the room scan counts, and a message says so.
 - **When not everything fits**: leave out chairs first, then viruses, then coins. The patient's screen shows "Placed 11 of 15", and the log has both numbers.
 - Every round has a new random layout. A round needs at least 1 coin and a room scan.
-- **Stopping a round**: hold Y (left controller) or B (right controller) for 2 seconds. Temporary, until the End button of step 7.
+- **Stopping a round**: the End button on the score panel (step 7), or hold Y (left controller) or B (right controller) for 2 seconds.
 - **Going back to the menu** during an Auto round ends it and saves it.
 - The logs have a fourth file, `objects.csv`: where every object was.
 - Until step 7 there is no patient code: close the app between patients, so their rounds do not share a folder.
@@ -101,7 +101,7 @@ The numbers are in `ManualRules.cs`.
 - **Objects that do not fit** (outside the floor or safety boundary, or a chair in real furniture) are red and left out of the round. They stay in the saved layout. At least 1 coin must fit.
 - **After a round**: Manual offers Repeat, "Save this layout" and Main menu. Preset offers Repeat and Layouts list, and "Save this layout" if it was changed.
 - **Leaving** a layout that is not saved asks "This layout is not saved. Leave?". Only the old menu at the left hand leaves without asking (until step 7).
-- **Holding Y or B** during a Manual or Preset round ends and saves it and shows the menu after a round. Before the round it goes back to the layout's menu. Auto still goes to the main menu.
+- **Holding Y or B** during a round ends and saves it and shows the summary, in every mode (Auto since step 7). Before the round it goes back to the mode's own menu.
 - **Hands and controllers** both work on all these menus. Building needs controllers.
 
 ### Removing the old game (Hadar, 2026-12-23)

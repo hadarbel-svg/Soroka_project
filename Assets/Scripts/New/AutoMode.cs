@@ -12,6 +12,7 @@ public class AutoMode : MonoBehaviour, IRoundMode
     [SerializeField] private ObjectSpawner spawner;
     [SerializeField] private QuestRoom room;
     [SerializeField] private GameMenus menus;
+    [SerializeField] private SummaryScreen summary;
 
     private SessionConfig chosen;
 
@@ -19,7 +20,7 @@ public class AutoMode : MonoBehaviour, IRoundMode
     public string ClinicianNote => "";
     public bool HasSafeArea { get; private set; }
 
-    /// <summary>The Start button of the Automatic menu.</summary>
+    /// <summary>The Start button of the Automatic menu, and Repeat after a round. Every round gets new places.</summary>
     public void PressStart()
     {
         if (flow.IsBusy) return;
@@ -65,10 +66,11 @@ public class AutoMode : MonoBehaviour, IRoundMode
         return true;
     }
 
-    public bool HasOwnMenus => false;
-
-    // Never called, because Auto has no menus of its own.
-    public void ShowAfterRound(string result) { }
+    public void ShowAfterRound(RoundSummary round)
+        => summary.Show(round, "",
+            new Choice("Repeat", PressStart),
+            new Choice("Change settings", () => menus.GoToAuto()),
+            new Choice("Main menu", () => menus.GoToMain()));
 
     public void ReturnFromHandOver(string problem) => menus.GoToAuto(problem);
 }

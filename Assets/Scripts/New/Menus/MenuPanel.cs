@@ -6,24 +6,28 @@ using UnityEngine;
 using UnityEngine.UI;
 
 /// <summary>
-/// The one panel that all menus use, so two menus can never be open together. It opens in front of the person, with its
+/// A panel with texts and buttons. All menus use the same one, so two menus can never be open together.
+/// The score during a round has its own, smaller one. A panel opens in front of the person, with its
 /// front to them, and stays still until they walk or turn away. Buttons work by pointing and by touching,
 /// with hands and with controllers. It is made when the app starts, so there is nothing to see in the scene.
 /// </summary>
 public class MenuPanel : MonoBehaviour
 {
-    public const float MetresPerUnit = 0.0008f; // 1000 units are 80 cm.
-
-    private const float Distance = 1f;
-    private const float AboveEyes = -0.1f;
+    // In metres. The person can never walk all the way into a panel, because it moves before that.
     private const float MayLag = 0.8f;
-    // About a quarter turn. Gliding from behind would go through the person.
+    // As a part of the distance, about a quarter turn: gliding from behind would go through the person.
     private const float JumpBeyond = 1.4f;
 
     // One press must not also press the button that appears at the same place on the next screen.
     private const float PressPause = 0.4f;
 
     [SerializeField] private QuestPlayer player;
+    [Tooltip("In front of the person, in metres.")]
+    [SerializeField] private float distance = 1f;
+    [Tooltip("In metres. Negative: below the eyes.")]
+    [SerializeField] private float aboveEyes = -0.1f;
+    [Tooltip("The size of everything on the panel. With 0.0008, 1000 units are 80 cm.")]
+    [SerializeField] private float metresPerUnit = 0.0008f;
 
     private RectTransform canvas;
     private RectTransform content;
@@ -43,7 +47,7 @@ public class MenuPanel : MonoBehaviour
         panel.SetActive(false);
         canvas = (RectTransform)panel.transform;
         canvas.SetParent(transform, false);
-        canvas.localScale = Vector3.one * MetresPerUnit;
+        canvas.localScale = Vector3.one * metresPerUnit;
 
         var unityCanvas = panel.AddComponent<Canvas>();
         unityCanvas.renderMode = RenderMode.WorldSpace;
@@ -54,7 +58,7 @@ public class MenuPanel : MonoBehaviour
         background.color = MenuLook.Background;
 
         MakePressable(panel, unityCanvas);
-        place = new TextInView(canvas, player, Distance, 0f, AboveEyes, MayLag, JumpBeyond);
+        place = new TextInView(canvas, player, distance, 0f, aboveEyes, MayLag, JumpBeyond * distance);
     }
 
     /// <summary>Connects the canvas to the rays and fingers of the Meta Interaction SDK.</summary>
@@ -83,9 +87,10 @@ public class MenuPanel : MonoBehaviour
     /// <summary>Shows a screen, in place of the one that was open.</summary>
     /// <param name="newScreen">The same name again means the same screen with other values, so its buttons work at once.
     /// Null is always a new screen.</param>
-    public void Show(string newScreen, float width, float height, Action<MenuPage> build)
+    /// <param name="pause">How long the buttons of a new screen do nothing, in seconds.</param>
+    public void Show(string newScreen, float width, float height, Action<MenuPage> build, float pause = PressPause)
     {
-        if (newScreen == null || newScreen != screenName || !IsOpen) pressAllowedAt = Time.time + PressPause;
+        if (newScreen == null || newScreen != screenName || !IsOpen) pressAllowedAt = Time.time + pause;
         screenName = newScreen;
 
         // Destroy waits until the end of the frame, and the old buttons must be gone now.

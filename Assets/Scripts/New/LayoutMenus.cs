@@ -16,13 +16,14 @@ public class LayoutMenus : MonoBehaviour, IRoundMode
     [SerializeField] private QuestRoom room;
     [SerializeField] private LayoutEditor editor;
     [SerializeField] private ChoicePanel panel;
+    [SerializeField] private SummaryScreen summary;
 
     private PresetStore store;
     private Stage stage = Stage.Closed;
     private bool isPreset;
     private Action<string> whenLeft;
     private string roomId;
-    private string result;
+    private RoundSummary lastRound;
     private bool wasTooClose;
 
     // The file this layout was loaded from or last saved in. Null when it was never saved.
@@ -67,7 +68,7 @@ public class LayoutMenus : MonoBehaviour, IRoundMode
         editor.Open(shape, layout?.environment);
     }
 
-    /// <summary>Called by MenuController whenever someone goes back to a menu. Unsaved changes are lost.</summary>
+    /// <summary>Called by GameMenus whenever someone goes back to a menu. Unsaved changes are lost.</summary>
     public void Close()
     {
         if (!IsOpen) return;
@@ -107,9 +108,9 @@ public class LayoutMenus : MonoBehaviour, IRoundMode
         }
     }
 
-    public void ShowAfterRound(string roundResult)
+    public void ShowAfterRound(RoundSummary round)
     {
-        result = roundResult;
+        lastRound = round;
         ShowAfterRoundAgain("");
     }
 
@@ -117,8 +118,7 @@ public class LayoutMenus : MonoBehaviour, IRoundMode
     {
         stage = Stage.AfterRound;
         editor.ShowAll(false);
-        panel.Show(result + NoticeLine(notice), new[] { new Choice("Repeat", Play), SaveChoice() },
-            right: new Choice(isPreset ? "Layouts list" : "Main menu", Leave));
+        summary.Show(lastRound, notice, new Choice("Repeat", Play), SaveChoice(), new Choice(isPreset ? "Saved layouts" : "Main menu", Leave));
     }
 
     /// <summary>Back from a question to the screen that asked it.</summary>
@@ -278,7 +278,6 @@ public class LayoutMenus : MonoBehaviour, IRoundMode
     public string PatientNote { get; private set; } = "";
     public string ClinicianNote => isPreset ? "" : "To change the layout: press A before the countdown starts.";
     public bool HasSafeArea { get; private set; }
-    public bool HasOwnMenus => true;
 
     public bool IsPatientTooClose(StartPlace start)
     {

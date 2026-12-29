@@ -32,14 +32,15 @@ namespace Soroka.EditorTools
             settings.ApplyModifiedPropertiesWithoutUndo();
         }
 
-        public static void SetNumber(Object target, params (string field, int value)[] fields)
+        public static void SetNumber(Object target, params (string field, float value)[] fields)
         {
             var settings = new SerializedObject(target);
-            foreach ((string field, int value) in fields)
+            foreach ((string field, float value) in fields)
             {
                 SerializedProperty property = Find(settings, field);
                 if (property.propertyType == SerializedPropertyType.Boolean) property.boolValue = value != 0;
-                else property.intValue = value;
+                else if (property.propertyType == SerializedPropertyType.Float) property.floatValue = value;
+                else property.intValue = (int)value;
             }
             settings.ApplyModifiedPropertiesWithoutUndo();
         }

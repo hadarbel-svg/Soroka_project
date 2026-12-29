@@ -94,14 +94,26 @@ internal static class AutoModeInstaller
 
         MenuPanel panel = game.AddComponent<MenuPanel>();
         SceneWiring.Set(panel, ("player", player));
+        SummaryScreen summary = game.AddComponent<SummaryScreen>();
+        SceneWiring.Set(summary, ("panel", panel));
+
+        // The score has its own panel: farther away than a menu, and above the eyes.
+        var scoreObject = new GameObject("Score");
+        scoreObject.transform.SetParent(game.transform, false);
+        MenuPanel scorePlace = scoreObject.AddComponent<MenuPanel>();
+        SceneWiring.Set(scorePlace, ("player", player));
+        SceneWiring.SetNumber(scorePlace, ("distance", 1.5f), ("aboveEyes", 0.27f), ("metresPerUnit", 0.001f));
+        ScorePanel score = scoreObject.AddComponent<ScorePanel>();
+        SceneWiring.Set(score, ("panel", scorePlace));
+
         GameMenus menus = game.AddComponent<GameMenus>();
 
         RoundFlow flow = game.AddComponent<RoundFlow>();
         SceneWiring.Set(flow, ("sessionManager", session), ("logging", logging), ("player", player), ("room", room),
-            ("text", CreateText("Message", game.transform, 1.4f, 0.8f, 0.6f)), ("menus", menus));
+            ("text", CreateText("Message", game.transform, 1.4f, 0.8f, 0.6f)), ("score", score));
 
         AutoMode auto = game.AddComponent<AutoMode>();
-        SceneWiring.Set(auto, ("flow", flow), ("spawner", spawner), ("room", room), ("menus", menus));
+        SceneWiring.Set(auto, ("flow", flow), ("spawner", spawner), ("room", room), ("menus", menus), ("summary", summary));
 
         LayoutEditor editor = game.AddComponent<LayoutEditor>();
         SceneWiring.Set(editor,
@@ -113,7 +125,7 @@ internal static class AutoModeInstaller
         ChoicePanel choices = game.AddComponent<ChoicePanel>();
         SceneWiring.Set(choices, ("panel", panel));
         LayoutMenus layouts = game.AddComponent<LayoutMenus>();
-        SceneWiring.Set(layouts, ("flow", flow), ("room", room), ("editor", editor), ("panel", choices));
+        SceneWiring.Set(layouts, ("flow", flow), ("room", room), ("editor", editor), ("panel", choices), ("summary", summary));
 
         ManualMode manual = game.AddComponent<ManualMode>();
         SceneWiring.Set(manual, ("flow", flow), ("room", room), ("layouts", layouts), ("menus", menus));

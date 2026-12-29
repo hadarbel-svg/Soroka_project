@@ -103,6 +103,13 @@ namespace Soroka.Core
             }
         }
 
+        /// <summary>Minutes and seconds, for example "2:05".</summary>
+        public static string TimeText(double seconds)
+        {
+            int whole = (int)System.Math.Round(seconds);
+            return $"{whole / 60}:{whole % 60:00}";
+        }
+
         public static string SizeText(ObjectSize size) => size == ObjectSize.Medium ? "regular" : LogNames.Of(size);
 
         private static string PartText(BodyPart part)
