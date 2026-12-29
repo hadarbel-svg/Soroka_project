@@ -60,7 +60,7 @@ public class RoundFlow : MonoBehaviour
     [SerializeField] private QuestPlayer player;
     [SerializeField] private QuestRoom room;
     [SerializeField] private TextMeshPro text;
-    [SerializeField] private MenuController menu;
+    [SerializeField] private GameMenus menus;
 
     private readonly ReadyCheck ready = new ReadyCheck();
     private Stage stage = Stage.Menu;
@@ -117,7 +117,7 @@ public class RoundFlow : MonoBehaviour
         LeaveHandOver("");
     }
 
-    /// <summary>Called by MenuController whenever someone goes back to a menu. A running round is saved.</summary>
+    /// <summary>Called by GameMenus whenever someone goes back to a menu. A running round is saved.</summary>
     public void Stop()
     {
         if (stage == Stage.Menu) return;
@@ -152,7 +152,7 @@ public class RoundFlow : MonoBehaviour
 
         if (Time.time < textUntil) return;
         HideText();
-        if (stage == Stage.ShowingResult) menu.ResetAndGoToMainMenu(); // This also calls Stop.
+        if (stage == Stage.ShowingResult) menus.GoToMain(); // This also calls Stop.
     }
 
     private void OnApplicationPause(bool isPaused)
@@ -191,7 +191,7 @@ public class RoundFlow : MonoBehaviour
         if (Time.time - stopHeldSince >= HoldToStopSeconds)
         {
             stopHeldSince = float.PositiveInfinity;
-            if (!mode.HasOwnMenus) menu.ResetAndGoToMainMenu(); // This also calls Stop.
+            if (!mode.HasOwnMenus) menus.GoToMain(); // This also calls Stop.
             else if (stage == Stage.Playing) sessionManager.EndRound(RoundEndReason.EndButton);
             else CancelHandOver();
         }

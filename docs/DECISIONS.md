@@ -110,3 +110,15 @@ The numbers are in `ManualRules.cs`.
 - Unused old prefabs and the scenes `COPY`, `NF` and `MainGameScene` are deleted. Models, sounds and materials stay.
 - The walking map (NavMesh) is removed. The invisible boxes on the floor and furniture stay until P15 is handled (step 9).
 - Old log files (`KinematicLog`, `RehabReport`) are kept, on the PC and on the headset. Do not uninstall the app to clean up: that also deletes the saved layouts.
+
+### Menus and display (Hadar, 2026-12-23)
+- **Place**: a menu opens about 1 m in front of the person, just below the eyes, always with its front to them. It stays still, and comes back in front when they walk or turn away. The small menu at the left hand goes away.
+- **Main menu**: the title asks "How do you want to set up the room?". The choices are **Automatic**, **Build it yourself** and **Saved layouts**, each with one line of explanation. The logs keep the words Auto, Manual and Preset.
+- **Difficulty** shows one line about the chosen level.
+- **End button**: on the score panel, pressed by pointing and pinching. It asks "End the round?" with End and Continue, and the round keeps running meanwhile. Holding Y or B for 2 seconds stays.
+- **Score panel**: small, slightly above eye level, follows the patient. Score, "Coins 3 of 8" and a progress bar. No clock.
+- **Summary**: "Well done!" with score, coins and time in large text, and hits and wrong-order touches in small text. It stays until someone presses a button. After an Automatic round: Repeat (same settings, new places), Change settings and Main menu.
+- **Patient code**: the app opens on a patient screen with "Type code" and "Continue without code". The main menu shows the code and a "New patient" button. Names are allowed for now. Always capitals. "Used before" is shown when the code already has logs on the headset. It can be changed until the first round, and after that only with "New patient".
+- **New patient** closes the log folder, clears the code and returns all settings to their starting values. Saved layouts stay.
+- **Keyboard**: our own, in the menu. English letters, numbers, dash, delete and Done.
+- **Layout names**: saving opens the keyboard with the automatic name as a grey shadow, so typing replaces it. A saved layout has a Rename button.

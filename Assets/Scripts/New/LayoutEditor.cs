@@ -37,8 +37,6 @@ public class LayoutEditor : MonoBehaviour
     [SerializeField] private Material seeThrough;
     [SerializeField] private TextMeshPro helpText;
     [SerializeField] private TextMeshPro nameText;
-    [Tooltip("The small menu at the left hand. While it is open, the trigger presses its buttons and deletes nothing.")]
-    [SerializeField] private GameObject handMenu;
 
     private readonly Dictionary<EnvironmentObject, BuildCopy> copies = new Dictionary<EnvironmentObject, BuildCopy>();
     private BuildCopy preview;
@@ -185,8 +183,8 @@ public class LayoutEditor : MonoBehaviour
         else if (buttonsWereReleased && OVRInput.GetDown(OVRInput.Button.PrimaryHandTrigger, OVRInput.Controller.RTouch)) PickUp(touched, controller, pointing);
     }
 
-    private bool IsTriggerPressed(OVRInput.Controller controller)
-        => !handMenu.activeInHierarchy && OVRInput.GetDown(OVRInput.Button.PrimaryIndexTrigger, controller);
+    private static bool IsTriggerPressed(OVRInput.Controller controller)
+        => OVRInput.GetDown(OVRInput.Button.PrimaryIndexTrigger, controller);
 
     private void ChooseKind()
     {

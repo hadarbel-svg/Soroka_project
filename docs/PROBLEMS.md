@@ -1,14 +1,14 @@
 # Known problems
 
 Status: **Open**, **Fixed** (tested on headset), **Resolved** (no code change needed), **Superseded** (handled by the refactor).
-Tested on Muhamad's Quest 3S. Last update: 2026-12-23.
+Tested on Muhamad's Quest 3S. Last update: 2026-12-29.
 
 | # | Problem | Status | Notes |
 |---|---|---|---|
 | P1 | No proper way to end a round; thumbstick gesture ends it without saving; End buttons have "No Function" / invisible | Open | Refactor step 7 (End button saves, summary, back to menu). In Auto, holding Y or B for 2 seconds ends and saves the round since step 3 (tested) |
 | P2 | Participant ID can't be entered; every file is P001 | Open | Refactor step 7 |
 | P3 | Objects outside the walls | Resolved | Caused by an old room scan; rescan when the room changes |
-| P4 | Menus fixed in space, not in front of the user | Open | Display layer |
+| P4 | Menus fixed in space, not in front of the user. Sometimes they open far away or reversed | Fixed | Step 7, part 1: every menu opens in front of the person. Tested on the headset |
 | P5 | Auto difficulty buttons did nothing | Fixed | Direct calls to SetDifficulty*; real level rules come with the refactor (see DECISIONS) |
 | P6 | Walking into chairs/viruses rarely detected in Auto | Fixed | Likely cause: the old code waits for a body part tagged `Player`, and none was found in `NM.unity`. Fixed in Auto by the new detection (step 3): body and hand hits on chairs and viruses are logged |
 | P7 | Manual counts each hit several times; two end routines | Fixed | New code in step 4: one hit is reported once, and there is one way to end |
@@ -17,7 +17,7 @@ Tested on Muhamad's Quest 3S. Last update: 2026-12-23.
 | P10 | Movement log: one file per launch, no events, no tracking flag, end may be lost | Fixed | The new loggers write one folder per session, with events and tracking columns. The old movement log is removed since step 6 |
 | P11 | Each Auto hit cost 3 points | Fixed | One registration path in DestroyOnTouch |
 | P12 | Chairs never detected in Manual (body check starts 0.5 m above floor) | Fixed | The new detection reaches the floor. In Manual since step 4 |
-| P13 | Two menus visible at once | Probably fixed | `Setting` inactive at start; confirm on headset |
+| P13 | Two menus visible at once | Fixed | Step 7, part 1: all menus use one panel, so two can't be open together. Tested on the headset |
 | P14 | Preset stage 3 spawns objects on the player | Superseded | Preset is being redefined as save/load |
 | P15 | Player rig free-falls on first launch after install (looks like flickering) | Open | Investigate floor/gravity at startup |
 | P16 | Preset score panel too big | Superseded | New shared score panel |
@@ -45,3 +45,5 @@ Tested on Muhamad's Quest 3S. Last update: 2026-12-23.
 - 2026-12-23: Preset as save and load on the new core (migration step 5). Hadar reports that everything works except P23 to P25 (P23 was fixed and tested the same day). Logs checked (2 sessions, 6 rounds, 2 saved layouts): scores and counts in every summary agree with the events, repeated rounds have the same positions as the saved file, the coin order was followed, changed layouts and other rooms are logged, and motion runs at 50 Hz (longest gap 0.03 s, apart from one round where the game was paused).
 - 2026-12-23: old game removed (migration step 6). Hadar reports that all three modes, the menus and the yellow buttons work, and that no old screens appear. Logs checked (1 session, 5 rounds: 3 Auto, 1 Manual, 1 Preset): scores and counts in every summary agree with the events, the wrong-order rule worked, the loaded layout has the same positions as the saved file, and motion runs at 50 Hz (longest gap 0.04 s).
   - Only 1 coin of the 5 objects asked for fit in the Auto rounds (left side, a room not seen in earlier logs). So viruses and chairs were not in this test.
+- 2026-12-29: new menus (migration step 7, part 1). Hadar reports that everything works on the headset. Logs checked (1 session, 3 rounds: 2 Auto, 1 Manual): scores and counts in every summary agree with the events, the wrong-order rule worked, and motion runs at 50 Hz (longest gap 0.03 s).
+  - These logs have no round from a saved layout and no round stopped with Y or B. Check both in the test of part 2.

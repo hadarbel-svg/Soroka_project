@@ -16,11 +16,14 @@ public sealed class TextInView
     private readonly float degreesRight;
     private readonly float aboveEyes;
     private readonly float mayLag;
+    private readonly float jumpBeyond;
     private bool isGliding;
 
     /// <param name="degreesRight">Negative: to the left.</param>
     /// <param name="mayLag">How far the text may be from its place before it glides back, in metres.</param>
-    public TextInView(Transform text, QuestPlayer player, float distance, float degreesRight, float aboveEyes, float mayLag)
+    /// <param name="jumpBeyond">Farther than this it appears at its place at once, in metres.</param>
+    public TextInView(Transform text, QuestPlayer player, float distance, float degreesRight, float aboveEyes, float mayLag,
+        float jumpBeyond = float.PositiveInfinity)
     {
         this.text = text;
         this.player = player;
@@ -28,14 +31,16 @@ public sealed class TextInView
         this.degreesRight = degreesRight;
         this.aboveEyes = aboveEyes;
         this.mayLag = mayLag;
+        this.jumpBeyond = jumpBeyond;
     }
 
-    /// <summary>Puts the text at its place at once.</summary>
-    public void Place()
+    /// <summary>Puts the text at its place at once. Returns false when the headset does not know where the head is.</summary>
+    public bool Place()
     {
         isGliding = false;
-        if (!TryGetPlace(out Vector3 head, out Vector3 direction, out Vector3 place)) return;
+        if (!TryGetPlace(out Vector3 head, out Vector3 direction, out Vector3 place)) return false;
         MoveTo(place, head, direction);
+        return true;
     }
 
     /// <summary>Call once per frame while the text is visible.</summary>
@@ -44,6 +49,12 @@ public sealed class TextInView
         if (!TryGetPlace(out Vector3 head, out Vector3 direction, out Vector3 place)) return;
 
         float away = (place - text.position).magnitude;
+        if (away > jumpBeyond)
+        {
+            isGliding = false;
+            MoveTo(place, head, direction);
+            return;
+        }
         if (away > mayLag) isGliding = true;
         else if (away < Arrived) isGliding = false;
         if (isGliding) MoveTo(Vector3.Lerp(text.position, place, 1f - Mathf.Exp(-GlideSpeed * Time.deltaTime)), head, direction);

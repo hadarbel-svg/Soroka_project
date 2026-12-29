@@ -3,24 +3,15 @@ using Soroka.Quest;
 using UnityEngine;
 
 /// <summary>
-/// Auto mode on the new core: reads the current settings menu and lets AutoGenerator choose the objects.
-/// RoundFlow does the rest. It is in this folder, not in Core, because it uses the current menu scripts.
+/// The automatic mode: takes the choices from the menu and lets AutoGenerator choose the objects.
+/// RoundFlow does the rest.
 /// </summary>
 public class AutoMode : MonoBehaviour, IRoundMode
 {
-    [Header("New core")]
     [SerializeField] private RoundFlow flow;
     [SerializeField] private ObjectSpawner spawner;
     [SerializeField] private QuestRoom room;
-
-    [Header("Current menus")]
-    [SerializeField] private AutoChoices choices;
-    [SerializeField] private RowCounterController coins;
-    [SerializeField] private RowCounterController viruses;
-    [SerializeField] private RowCounterController chairs;
-    [SerializeField] private MenuController menu;
-    [SerializeField] private GameObject mainMenu;
-    [SerializeField] private GameObject settingsMenu;
+    [SerializeField] private GameMenus menus;
 
     private SessionConfig chosen;
 
@@ -28,26 +19,25 @@ public class AutoMode : MonoBehaviour, IRoundMode
     public string ClinicianNote => "";
     public bool HasSafeArea { get; private set; }
 
-    /// <summary>The Start button of the Auto settings menu.</summary>
+    /// <summary>The Start button of the Automatic menu.</summary>
     public void PressStart()
     {
         if (flow.IsBusy) return;
 
-        chosen = ReadMenus();
+        chosen = menus.Choices.ToAutoConfig();
         if (chosen.coinCount < 1)
         {
-            flow.ShowNotice("Choose at least 1 coin.");
+            menus.GoToAuto("Choose at least 1 coin.");
             return;
         }
         if (!room.TryRead(out RoomShape shape))
         {
-            flow.ShowNotice(QuestRoom.NoScanMessage);
+            menus.GoToAuto(QuestRoom.NoScanMessage);
             return;
         }
 
         HasSafeArea = shape.HasSafeArea;
-        mainMenu.SetActive(false);
-        settingsMenu.SetActive(false);
+        menus.Hide();
         flow.HandOver(this);
     }
 
@@ -80,19 +70,5 @@ public class AutoMode : MonoBehaviour, IRoundMode
     // Never called, because Auto has no menus of its own.
     public void ShowAfterRound(string result) { }
 
-    public void ReturnFromHandOver(string problem)
-    {
-        menu.GoToAutoSettings();
-        if (problem.Length > 0) flow.ShowNotice(problem);
-    }
-
-    private SessionConfig ReadMenus() => new SessionConfig
-    {
-        mode = SessionMode.Auto,
-        side = choices.Side,
-        difficulty = choices.Difficulty,
-        coinCount = coins.currentNumber,
-        virusCount = viruses.currentNumber,
-        chairCount = chairs.currentNumber
-    };
+    public void ReturnFromHandOver(string problem) => menus.GoToAuto(problem);
 }

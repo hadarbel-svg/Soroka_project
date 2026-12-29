@@ -1,89 +1,80 @@
 using System;
 using System.Collections.Generic;
-using Soroka.Quest;
-using TMPro;
+using System.Text.RegularExpressions;
 using UnityEngine;
 
 /// <summary>
-/// A simple menu in front of the person: a text, up to five wide buttons, and a row of three small ones.
-/// Used for the screens around a layout until the designed menus of migration step 7.
+/// The screens around a layout: a text, up to five wide buttons, and a row of three small ones.
+/// It fills the same MenuPanel as the other menus, so there is never more than one menu.
 /// </summary>
 public class ChoicePanel : MonoBehaviour
 {
     public const int MaxRows = 5;
 
-    private const float Distance = 1.1f;
-    private const float AboveEyes = -0.1f;
+    private const float Width = 900f;
+    private const float Edge = 40f;
+    private const float Inside = Width - 2 * Edge;
+    private const float LineHeight = 36f;
+    private const float RowHeight = 78f;
+    private const float RowGap = 12f;
+    private const float BottomHeight = 62f;
+    private const int LettersPerLine = 62;
 
-    // Large, so the buttons stay still while someone aims at them, and only follow when the person walks or turns away.
-    private const float MayLag = 0.8f;
-
-    // One press must not also press the button that appears at the same place on the next screen.
-    private const float PressPause = 0.4f;
-
-    [SerializeField] private QuestPlayer player;
-    [SerializeField] private Transform panel;
-    [SerializeField] private TextMeshPro title;
-    [Tooltip("The wide buttons, from top to bottom.")]
-    [SerializeField] private PanelButton[] rows;
-    [Tooltip("The small buttons: left, middle, right.")]
-    [SerializeField] private PanelButton[] bottom;
-    [SerializeField] private Transform bottomRow;
-
-    private TextInView place;
-    private float firstRowHeight;
-    private float rowSpacing;
-    private float pressAllowedAt;
-
-    public bool IsOpen { get; private set; }
-
-    private void Awake()
-    {
-        place = new TextInView(panel, player, Distance, 0f, AboveEyes, MayLag);
-        firstRowHeight = rows[0].transform.localPosition.y;
-        rowSpacing = firstRowHeight - rows[1].transform.localPosition.y;
-        Hide();
-    }
+    [SerializeField] private MenuPanel panel;
 
     /// <summary>Shows a screen, in place of the one that was open.</summary>
     /// <param name="choices">At most MaxRows. Null entries are skipped.</param>
     public void Show(string text, IEnumerable<Choice> choices, Choice left = null, Choice middle = null, Choice right = null)
     {
-        title.text = text;
-
-        int used = 0;
+        var rows = new List<Choice>();
         foreach (Choice choice in choices)
         {
-            if (choice != null) rows[used++].Set(choice, Press);
+            if (choice != null) rows.Add(choice);
         }
-        for (int i = used; i < rows.Length; i++) rows[i].Set(null, null);
 
-        bottom[0].Set(left, Press);
-        bottom[1].Set(middle, Press);
-        bottom[2].Set(right, Press);
-        bottomRow.localPosition = Vector3.up * (firstRowHeight - rowSpacing * used);
+        float textHeight = LineCount(text) * LineHeight;
+        float firstRow = Edge + textHeight + 20f;
+        float bottom = firstRow + rows.Count * (RowHeight + RowGap) + 10f;
 
-        pressAllowedAt = Time.time + PressPause;
-        if (IsOpen) return;
-        IsOpen = true;
-        panel.gameObject.SetActive(true);
-        place.Place();
+        panel.Show(null, Width, bottom + BottomHeight + Edge, page =>
+        {
+            page.Text(Edge, Edge, Inside, textHeight, text, 25f, MenuLook.Ink);
+            for (int i = 0; i < rows.Count; i++) AddButton(page, rows[i], Edge, firstRow + i * (RowHeight + RowGap), Inside, RowHeight);
+
+            float width = (Inside - 2 * RowGap) / 3f;
+            AddButton(page, left, Edge, bottom, width, BottomHeight);
+            AddButton(page, middle, Edge + width + RowGap, bottom, width, BottomHeight);
+            AddButton(page, right, Edge + 2 * (width + RowGap), bottom, width, BottomHeight);
+        });
     }
 
-    public void Hide()
+    public void Hide() => panel.Hide();
+
+    private static void AddButton(MenuPage page, Choice choice, float x, float y, float width, float height)
     {
-        IsOpen = false;
-        panel.gameObject.SetActive(false);
+        if (choice != null) page.Button(x, y, width, height, choice.Label, choice.OnPress, choice.IsChosen ? ButtonLook.Chosen : ButtonLook.Normal);
     }
 
-    private void Press(Action action)
+    /// <summary>About how many lines the text needs. A text that is still too long becomes a little smaller by itself.</summary>
+    private static int LineCount(string text)
     {
-        if (IsOpen && Time.time >= pressAllowedAt) action();
+        int lines = 0;
+        foreach (string line in Regex.Replace(text, "<.*?>", "").Split('\n')) lines += 1 + line.Length / LettersPerLine;
+        return lines;
     }
+}
 
-    // After Update, so the head already has this frame's position.
-    private void LateUpdate()
+/// <summary>What one button says and does.</summary>
+public sealed class Choice
+{
+    public readonly string Label;
+    public readonly Action OnPress;
+    public readonly bool IsChosen;
+
+    public Choice(string label, Action onPress, bool isChosen = false)
     {
-        if (IsOpen) place.Follow();
+        Label = label;
+        OnPress = onPress;
+        IsChosen = isChosen;
     }
 }

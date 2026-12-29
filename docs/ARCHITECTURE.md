@@ -108,9 +108,9 @@ Why separate files: every row in a file has the same meaning, so analysis needs 
 | `Quest/QuestRoom` | Reads the room scan and puts the room anchor on the scanned floor |
 | `New/AutoMode` | Connects the current settings menu to the generator. Since step 4 the messages, countdown and score line are in `New/RoundFlow` |
 
-- **Soroka > 3. Add the new modes to the game scene** adds the object `Game modes (new)` to `NM.unity`, puts `QuestPlayer` on the camera rig, and connects the Start, Play and Presets buttons. It can be run again; save the scene afterwards. It rebuilds that object, so do not add anything to it by hand.
-- `New/AutoChoices` holds the chosen side and difficulty and colors the buttons of the Auto menu (since step 6). Command 3 connects those buttons too.
-- `MenuController.ResetAndStayInSettings` calls `RoundFlow.Stop`, `LayoutMenus.Close` and `PresetMode.Stop`, so every way back to a menu ends and saves the round.
+- **Soroka > 3. Add the new modes to the game scene** adds the object `Game modes (new)` to `NM.unity`, puts `QuestPlayer` on the camera rig, and since step 7 adds the new menus and switches the old ones off. It can be run again; save the scene afterwards. It rebuilds that object, so do not add anything to it by hand.
+- `Core/Data/GameChoices` holds the chosen side, difficulty, counts and coin order (since step 7).
+- `GameMenus.GoToMain` calls `RoundFlow.Stop`, `LayoutMenus.Close` and `PresetMode.Stop`, so every way back to the main menu ends and saves the round.
 - The old `RehabReport` and `KinematicLog` files are no longer made (since step 6).
 - The room anchor is the scanned floor's own position and direction, so positions stay comparable until the room is scanned again.
 
@@ -124,9 +124,8 @@ Why separate files: every row in a file has the same meaning, so analysis needs 
 | `New/RoundFlow` | Shared by all modes: hand-over, countdown, score line, result, stop button. A mode only implements `IRoundMode` |
 | `New/TextInView` | Keeps a text in view: the score line and the building help |
 | `New/LayoutEditor` | Reads the controllers while building, and shows the layout in the room. Until step 5 this was in `ManualMode` |
-| `New/ManualMode` | The Play and coin order buttons of the Manual menu |
+| `New/ManualMode` | Opens an empty layout to build |
 
-- Menu command 3 puts `Coin order (new)` in the Manual menu, where the old chair + and - row was.
 - Controller positions come from `QuestPlayer.TryGetController` (the rig's controller anchors, in world space).
 - In Manual mode the `details` of `round_start` hold `coin_order`: `any`, or for example `small>big>medium`.
 
@@ -137,17 +136,29 @@ Why separate files: every row in a file has the same meaning, so analysis needs 
 | `Core/Preset/PresetStore` | Saves, lists, replaces and deletes the files. Skips damaged ones. Has automatic tests |
 | `New/PresetMode` | The list of saved layouts, opened by the Presets button |
 | `New/LayoutMenus` | Everything around one open layout, for Manual and Preset: play, repeat, save, change, delete, leave |
-| `New/ChoicePanel`, `PanelButton` | The simple menu in front of the person, for hands and controllers. Its buttons are copies of the Play button |
+| `New/ChoicePanel` | The screens around a layout: a text and buttons, shown in the `MenuPanel` of step 7 |
 
 - Files: `Presets/Layout_<number>_<date_time>.json`, next to `Logs` in the app's folder. The `adb pull` command in CLAUDE.md copies both. Installing a new build keeps them; uninstalling the app deletes them.
 - Whether objects fit is checked when a layout is opened and again when the round starts (`ManualBuilder.FitsInRoom`). `Finish` gives the whole layout, for saving. `FinishForRound` gives only what fits.
 - A mode with `IRoundMode.HasOwnMenus` gets its own screen after a round. Auto has none, so it still returns to the main menu.
 - In Preset mode the `details` of `round_start` hold `layout` (name and date), `changed`, `other_room`, `left_out` and `coin_order`.
 
+## Menus (step 7)
+| Script in `Assets/Scripts/New/Menus/` | What it does |
+|---|---|
+| `MenuPanel` | The one panel that every menu uses. Opens 1 m in front of the person, stays still, and comes back when they walk or turn away. Connects the buttons to the rays and fingers of the Meta Interaction SDK |
+| `MenuPage` | Puts texts, cards and buttons on the panel |
+| `MenuLook` | The colors and round corners, taken from Soroka Hands |
+| `GameMenus` | The main menu, the Automatic menu and the "Build it yourself" menu |
+
+- The menus are made by code when the app starts. There is no menu prefab, and nothing to place in the scene.
+- The names on the screen are Automatic, Build it yourself and Saved layouts. In the code and in the logs they are still Auto, Manual and Preset.
+- Step 7 is done in 5 parts on one branch: 1. new look and menus in front of the user, 2. score panel, End button and summary, 3. typing the patient code and layout names, 4. layout screens and start messages, 5. deleting the old menus.
+
 ## What is left of the old game (after step 6)
 | What | Why it is still there |
 |---|---|
-| `New/MenuController`, `RowCounterController`, `LeftHandMenuActivator`, `Assets/Prefab/GameObject.prefab` | The current menus. Step 7 replaces them |
+| `New/MenuController`, `RowCounterController`, `LeftHandMenuActivator`, `AutoChoices`, `PanelButton`, `Assets/Prefab/GameObject.prefab` | The old menus. Switched off by menu command 3 since step 7. Deleted in the last part of step 7 |
 | `Assets/Prefab/obstecale.prefab`, `Walkable Quad.prefab`, and `Nav mesh` in the scene | Invisible boxes on the scanned furniture and floor. They may help stop the player from falling (P15), so check them in step 9. The walking map itself is gone |
 
 ## Migration plan (each step = one branch, tested on the headset)

@@ -5,20 +5,16 @@ using Soroka.Quest;
 using UnityEngine;
 
 /// <summary>
-/// Preset mode: the list of saved layouts, opened by the Presets button of the main menu.
-/// A chosen layout opens in LayoutMenus. It is in this folder, not in Core, because it uses the old menu scripts.
+/// Preset mode: the list of saved layouts, opened by "Saved layouts" in the main menu.
+/// A chosen layout opens in LayoutMenus.
 /// </summary>
 public class PresetMode : MonoBehaviour
 {
-    [Header("New core")]
     [SerializeField] private RoundFlow flow;
     [SerializeField] private QuestRoom room;
     [SerializeField] private LayoutMenus layouts;
     [SerializeField] private ChoicePanel panel;
-
-    [Header("Current menus")]
-    [SerializeField] private MenuController menu;
-    [SerializeField] private GameObject mainMenu;
+    [SerializeField] private GameMenus menus;
 
     private PresetStore store;
     private List<SavedLayout> saved = new List<SavedLayout>();
@@ -28,23 +24,22 @@ public class PresetMode : MonoBehaviour
 
     private void Awake() => store = new PresetStore(PresetStore.DefaultFolder());
 
-    /// <summary>The Presets button of the main menu.</summary>
+    /// <summary>The "Saved layouts" button of the main menu.</summary>
     public void PressPresets()
     {
         if (isListOpen || layouts.IsOpen || flow.IsBusy) return;
         // The list needs to know which room this is.
         if (!room.TryRead(out _))
         {
-            flow.ShowNotice(QuestRoom.NoScanMessage);
+            menus.GoToMain(QuestRoom.NoScanMessage);
             return;
         }
 
-        mainMenu.SetActive(false);
         page = 0;
         OpenList("");
     }
 
-    /// <summary>Called by MenuController whenever someone goes back to a menu.</summary>
+    /// <summary>Called by GameMenus whenever someone goes back to a menu.</summary>
     public void Stop()
     {
         if (!isListOpen) return;
@@ -68,7 +63,7 @@ public class PresetMode : MonoBehaviour
 
         string text = "<b>Saved layouts</b>";
         if (pages > 1) text += $"\nPage {page + 1} of {pages}";
-        if (saved.Count == 0) text += "\nNothing is saved yet. Build a layout in Manual mode and save it.";
+        if (saved.Count == 0) text += "\nNothing is saved yet. Choose \"Build it yourself\" in the main menu, then save the layout.";
         if (unreadable > 0) text += $"\n<color=yellow>Damaged files that could not be read: {unreadable}</color>";
         if (notice.Length > 0) text += $"\n<b>{notice}</b>";
 
@@ -82,7 +77,7 @@ public class PresetMode : MonoBehaviour
         panel.Show(text, choices,
             left: page > 0 ? new Choice("Previous", () => Turn(-1)) : null,
             middle: page < pages - 1 ? new Choice("Next", () => Turn(1)) : null,
-            right: new Choice("Main menu", menu.ResetAndGoToMainMenu)); // This also calls Stop.
+            right: new Choice("Main menu", () => menus.GoToMain())); // This also calls Stop.
     }
 
     private void Turn(int pages)
