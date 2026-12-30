@@ -165,7 +165,7 @@ Why separate files: every row in a file has the same meaning, so analysis needs 
 ## What is left of the old game (after step 7)
 | What | Why it is still there |
 |---|---|
-| `Assets/Prefab/obstecale.prefab`, `Walkable Quad.prefab`, and `Nav mesh` in the scene | Invisible boxes on the scanned furniture and floor. They may help stop the player from falling (P15), so check them in step 9. The walking map itself is gone |
+| `Assets/Prefab/obstecale.prefab`, `Walkable Quad.prefab`, and `Nav mesh` in the scene | Invisible boxes on the scanned furniture and floor. They may help stop the player from falling (P15), so they stay. The walking map itself is gone |
 
 ## Migration plan (each step = one branch, tested on the headset)
 0. Tag the current state `before-refactor`.
@@ -177,4 +177,4 @@ Why separate files: every row in a file has the same meaning, so analysis needs 
 6. Delete the old scripts, prefabs and scenes. Done 2026-12-23. (See "What is left of the old game".)
 7. New display layer in the Soroka Hands style: menus in front of the user, End button, participant ID, score panel, summary (P1, P2, P4, P9, P13, P16). Also typing a name for a saved layout, together with the patient code. Done 2026-12-29. (See "Menus (step 7)".)
 8. Auto difficulty levels as defined in DECISIONS.md; hand tracking for patient sessions, controllers for clinician set-up. Also a preview in the list of saved layouts. Done 2026-12-30, tested on the headset. (See "Auto difficulty levels" in DECISIONS.md.)
-9. P15 (player falling) if not already solved, and whether the invisible boxes of `Nav mesh` are still needed; then chairs that move when touched (last).
+9. P15 (player falling) did not come back, so it is closed (Hadar, 2026-12-30). The invisible boxes of `Nav mesh` stay, because they may be what stops the falling. Optional idea for later: chairs that move when touched, like real chairs. (The chairs that moved by themselves were P21, fixed in step 4.)

@@ -19,7 +19,7 @@ Tested on Muhamad's Quest 3S. Last update: 2026-12-29.
 | P12 | Chairs never detected in Manual (body check starts 0.5 m above floor) | Fixed | The new detection reaches the floor. In Manual since step 4 |
 | P13 | Two menus visible at once | Fixed | Step 7, part 1: all menus use one panel, so two can't be open together. Tested on the headset |
 | P14 | Preset stage 3 spawns objects on the player | Superseded | Preset is being redefined as save/load |
-| P15 | Player rig free-falls on first launch after install (looks like flickering) | Open | Investigate floor/gravity at startup |
+| P15 | Player rig free-falls on first launch after install (looks like flickering) | Closed | Last seen 2026-12-20. Hadar reports on 2026-12-30 that it did not come back. The cause was never found, so if it returns, look at the floor and gravity at startup |
 | P16 | Preset score panel too big | Superseded | New shared score panel |
 | P17 | Manual: placed objects appear away from the hand | Fixed | Used the tracking-space position as world position. Step 4 uses the controller anchor and shows a preview |
 | P18 | Tracked hands float far away from the real hands, so they can't touch anything | Fixed | `_updateRootPose` was on for both hands in `NM.unity`, so their movement was added twice. Soroka menu command 3 turns it off |
