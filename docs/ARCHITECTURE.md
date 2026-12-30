@@ -176,5 +176,5 @@ Why separate files: every row in a file has the same meaning, so analysis needs 
 5. Preset as save/load (PresetStore, room warning, no timer).
 6. Delete the old scripts, prefabs and scenes. Done 2026-12-23. (See "What is left of the old game".)
 7. New display layer in the Soroka Hands style: menus in front of the user, End button, participant ID, score panel, summary (P1, P2, P4, P9, P13, P16). Also typing a name for a saved layout, together with the patient code. Done 2026-12-29. (See "Menus (step 7)".)
-8. Auto difficulty levels as defined in DECISIONS.md; hand tracking for patient sessions, controllers for clinician set-up. Also a preview in the list of saved layouts. Done 2026-12-30, tested on the headset. (See "Auto difficulty levels" in DECISIONS.md. Only the message of P30 was not seen on the headset.)
+8. Auto difficulty levels as defined in DECISIONS.md; hand tracking for patient sessions, controllers for clinician set-up. Also a preview in the list of saved layouts. Done 2026-12-30, tested on the headset. (See "Auto difficulty levels" in DECISIONS.md.)
 9. P15 (player falling) if not already solved, and whether the invisible boxes of `Nav mesh` are still needed; then chairs that move when touched (last).

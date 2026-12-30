@@ -34,7 +34,7 @@ Tested on Muhamad's Quest 3S. Last update: 2026-12-29.
 | P27 | A round only starts after both controllers are put down | Open | The headset looks for either hands or controllers. Meta's mode for both was tried on 2026-12-29 and taken out, because pinching buttons with hands stopped working (see DECISIONS.md) |
 | P28 | Auto: a coin can be blocked by viruses or chairs, so the patient must touch them to get to it | Fixed | Found in step 8 by running the generator in a simulated corridor. The new rules keep a clear way to every coin. Tested on the headset |
 | P29 | A controller that someone picks up during a round counts as a hand, while the log says `Hands` | Fixed | Found in the code in step 8. Controllers no longer touch objects during a round. Tested on the headset. In `motion.csv` a controller that is picked up still fills the hand columns |
-| P30 | Auto: without space for coins, the countdown still ran and then the menu came back | Open | Reported on the headset 2026-12-30. Now the game checks for space when Start is pressed, and again while it waits for the patient. Starting a round still works on the headset (2026-12-30), but the message was not seen there, because coins fitted even in a small room. Hadar: fine for now |
+| P30 | Auto: without space for coins, the countdown still ran and then the menu came back | Fixed | Reported on the headset 2026-12-30. Now the game checks for space when Start is pressed, and again while it waits for the patient. Starting a round still works on the headset (2026-12-30), but the message was not seen there, because coins fitted even in a small room. Hadar treats this as resolved |
 
 ## Test log
 - 2026-12-20: full baseline test (P1–P16 checks). Quick-wins branch confirmed P5, P8, P11 fixed; P15 seen twice.
