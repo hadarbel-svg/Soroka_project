@@ -5,8 +5,10 @@ using UnityEngine;
 /// <summary>What a mode decides itself. Everything else about a round is the same for all modes and is in RoundFlow.</summary>
 public interface IRoundMode
 {
-    /// <summary>Extra lines for the "raise a hand" message. May be empty.</summary>
+    /// <summary>The coin order. Shown before the round, during the countdown and in the first seconds of the round. May be empty.</summary>
     string PatientNote { get; }
+
+    /// <summary>Extra lines for the "raise a hand" message. May be empty.</summary>
     string ClinicianNote { get; }
 
     bool HasSafeArea { get; }
@@ -16,7 +18,8 @@ public interface IRoundMode
 
     /// <summary>Called on every frame until the round starts. While it returns true, the countdown does not run.</summary>
     /// <param name="start">Where the patient is now, relative to the room anchor.</param>
-    bool IsPatientTooClose(StartPlace start);
+    /// <param name="reason">Shown to the patient, with what to do about it.</param>
+    bool MustWait(StartPlace start, out string reason, out string whatToDo);
 
     /// <summary>Gives the settings and objects of the round. Returns false with a readable problem when it cannot start.</summary>
     /// <param name="note">Shown under the score for a few seconds. May be empty.</param>
@@ -38,6 +41,7 @@ public class RoundFlow : MonoBehaviour
 
     private const float NoticeSeconds = 4f;
     private const float NoteSeconds = 6f;
+    private const float OrderSeconds = 5f;
     private const float HoldToStopSeconds = 2f;
 
     [SerializeField] private SessionManager sessionManager;
@@ -54,6 +58,8 @@ public class RoundFlow : MonoBehaviour
     private float messageUntil = float.PositiveInfinity;
     private float noteUntil;
     private string note = "";
+    private float orderUntil;
+    private string order = "";
     private bool stopWasReleased;
     private float stopHeldSince = float.PositiveInfinity;
 
@@ -89,6 +95,14 @@ public class RoundFlow : MonoBehaviour
         stopHeldSince = float.PositiveInfinity;
     }
 
+    /// <summary>Where the person with the headset stands now. Read the room first. False when the headset does not know it yet.</summary>
+    public bool TryGetStartPlace(out StartPlace start)
+    {
+        bool found = player.TryGetHead(out Vector3 head, out Vector3 facing);
+        start = room.ToStartPlace(head, facing);
+        return found;
+    }
+
     /// <summary>Goes back from the hand-over to the mode's own screen, before the round started.</summary>
     public void CancelHandOver()
     {
@@ -119,13 +133,20 @@ public class RoundFlow : MonoBehaviour
         if (HandleStopButton()) return;
 
         if (stage == Stage.WaitingForPatient) WaitForPatient();
-        else if (stage == Stage.Playing && note.Length > 0 && Time.time >= noteUntil)
-        {
-            note = "";
-            ShowScore();
-        }
+        else if (stage == Stage.Playing) RemoveOldNotes();
 
         if (Time.time >= messageUntil) HideMessage();
+    }
+
+    private void RemoveOldNotes()
+    {
+        bool noteIsOld = note.Length > 0 && Time.time >= noteUntil;
+        bool orderIsOld = order.Length > 0 && Time.time >= orderUntil;
+        if (!noteIsOld && !orderIsOld) return;
+
+        if (noteIsOld) note = "";
+        if (orderIsOld) order = "";
+        ShowScore();
     }
 
     private void OnApplicationPause(bool isPaused)
@@ -177,16 +198,16 @@ public class RoundFlow : MonoBehaviour
     {
         double now = Time.timeAsDouble;
         bool hasHead = player.TryGetHead(out Vector3 head, out Vector3 facing);
-        if (hasHead && mode.IsPatientTooClose(room.ToStartPlace(head, facing)))
+        if (hasHead && mode.MustWait(room.ToStartPlace(head, facing), out string reason, out string whatToDo))
         {
             ready.Restart();
-            message.Show("Too close to an object", "Step away from the object you see.");
+            message.Show(reason, whatToDo);
             return;
         }
 
         bool begin = ready.Update(player.IsHeadsetWorn, player.IsBareHandRaised(), head, now);
 
-        if (ready.IsCountingDown) message.ShowCountdown(ready.SecondsLeft(now));
+        if (ready.IsCountingDown) message.ShowCountdown(ready.SecondsLeft(now), mode.PatientNote);
         else if (ready.MustLowerHands) message.Show("Lower both hands first, then raise one");
         else message.ShowStart(mode.PatientNote, mode.ClinicianNote,
             mode.HasSafeArea ? "" : "No safety boundary was found. Objects can appear anywhere in the scanned room.");
@@ -212,6 +233,8 @@ public class RoundFlow : MonoBehaviour
         config.participantId = menus.Choices.PatientCode;
         note = newNote;
         noteUntil = Time.time + NoteSeconds;
+        order = mode.PatientNote;
+        orderUntil = Time.time + OrderSeconds;
 
         HideMessage();
         stage = Stage.Playing;
@@ -241,7 +264,7 @@ public class RoundFlow : MonoBehaviour
         mode.ShowAfterRound(round);
     }
 
-    private void ShowScore() => score.Show(sessionManager.Round, note, EndRound);
+    private void ShowScore() => score.Show(sessionManager.Round, order, note, EndRound);
 
     private void EndRound() => sessionManager.EndRound(RoundEndReason.EndButton);
 

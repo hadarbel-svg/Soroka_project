@@ -15,6 +15,10 @@ namespace Soroka.Core
         public readonly List<Vector3> LeftHand = new List<Vector3>();
 
         public readonly List<Vector3> RightHand = new List<Vector3>();
+
+        /// <summary>The points of this side come from a controller, not from a bare hand.</summary>
+        public bool LeftIsController;
+        public bool RightIsController;
     }
 
     /// <summary>Gives the player's current position. QuestPlayer is the real one.</summary>

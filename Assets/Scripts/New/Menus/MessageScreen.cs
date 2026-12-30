@@ -50,11 +50,13 @@ public class MessageScreen : MonoBehaviour
         });
     }
 
-    public void ShowCountdown(int seconds)
-        => Show("countdown|" + seconds, 420f, page =>
+    /// <param name="patientNote">May be empty.</param>
+    public void ShowCountdown(int seconds, string patientNote)
+        => Show("countdown|" + seconds + "|" + patientNote, patientNote.Length > 0 ? 480f : 420f, page =>
         {
             Centered(page, 44f, 60f, "Look straight ahead", 36f, MenuLook.Ink);
             Centered(page, 120f, 250f, seconds.ToString(), 190f, MenuLook.Accent);
+            Centered(page, 390f, 60f, patientNote, 32f, MenuLook.Ink);
         });
 
     /// <param name="explanation">May be empty.</param>

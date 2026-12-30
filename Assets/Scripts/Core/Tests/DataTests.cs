@@ -26,21 +26,41 @@ namespace Soroka.Core.Tests
         }
 
         [Test]
-        public void Difficulty_CoinSizesFollowDecisions()
+        public void Difficulty_CoinSizesAndOrderFollowDecisions()
         {
             CollectionAssert.AreEqual(new[] { ObjectSize.Medium }, DifficultyRules.For(Difficulty.Easy).CoinSizes);
-            CollectionAssert.AreEqual(new[] { ObjectSize.Medium, ObjectSize.Big }, DifficultyRules.For(Difficulty.Medium).CoinSizes);
-            CollectionAssert.AreEqual(new[] { ObjectSize.Small, ObjectSize.Medium, ObjectSize.Big }, DifficultyRules.For(Difficulty.Hard).CoinSizes);
+            CollectionAssert.AreEquivalent(new[] { ObjectSize.Medium, ObjectSize.Big }, DifficultyRules.For(Difficulty.Medium).CoinSizes);
+            CollectionAssert.AreEquivalent(new[] { ObjectSize.Small, ObjectSize.Medium, ObjectSize.Big }, DifficultyRules.For(Difficulty.Hard).CoinSizes);
+
+            Assert.AreEqual("any", DifficultyRules.For(Difficulty.Easy).StartOrder.ToLogText());
+            Assert.AreEqual("big>medium", DifficultyRules.For(Difficulty.Medium).StartOrder.ToLogText());
+            Assert.AreEqual("big>medium>small", DifficultyRules.For(Difficulty.Hard).StartOrder.ToLogText());
         }
 
         [Test]
-        public void Difficulty_BiggerCoinsComeFirstExceptInEasy()
+        public void Difficulty_EveryLevelIsHarderThanTheOneBefore()
         {
-            Assert.AreEqual(0, DifficultyRules.For(Difficulty.Easy).CollectionOrderFor(ObjectSize.Medium));
+            foreach (Difficulty level in new[] { Difficulty.Medium, Difficulty.Hard })
+            {
+                DifficultyRules easier = DifficultyRules.For(level - 1), harder = DifficultyRules.For(level);
+                Assert.Less(harder.ClearWay, easier.ClearWay);
+                Assert.Less(harder.ObjectGap, easier.ObjectGap);
+                Assert.Less(harder.LowestHeight, easier.LowestHeight);
+                Assert.Greater(harder.HighestHeight, easier.HighestHeight);
+            }
+        }
 
-            DifficultyRules hard = DifficultyRules.For(Difficulty.Hard);
-            Assert.Less(hard.CollectionOrderFor(ObjectSize.Big), hard.CollectionOrderFor(ObjectSize.Medium));
-            Assert.Less(hard.CollectionOrderFor(ObjectSize.Medium), hard.CollectionOrderFor(ObjectSize.Small));
+        [Test]
+        public void DoesNotFit_NamesOnlyWhatIsMissing()
+        {
+            var env = new EnvironmentData();
+            env.Put(RehabObjectType.Coin, ObjectSize.Medium);
+            env.Put(RehabObjectType.Virus, ObjectSize.None);
+            Assert.IsEmpty(EventDescriptions.DoesNotFit(new SessionConfig { coinCount = 1, virusCount = 1 }, env));
+            Assert.AreEqual("This room is too small for everything. About 1 of 2 viruses, 0 of 1 chair will fit.",
+                EventDescriptions.DoesNotFit(new SessionConfig { coinCount = 1, virusCount = 2, chairCount = 1 }, env));
+            Assert.AreEqual("There is no space for coins here.",
+                EventDescriptions.DoesNotFit(new SessionConfig { coinCount = 1 }, new EnvironmentData()));
         }
 
         [Test]

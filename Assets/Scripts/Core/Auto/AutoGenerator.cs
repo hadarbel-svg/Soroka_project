@@ -25,12 +25,15 @@ namespace Soroka.Core
 
     /// <summary>
     /// Chooses the objects of an Auto round and their places, by the rules in DECISIONS.md.
-    /// Every call gives a new random layout. When not everything fits, chairs are left out first, then viruses, then coins.
+    /// Every call gives a new random layout, with a clear way to every coin.
+    /// When not everything fits, chairs are left out first, then viruses, then coins.
     /// </summary>
     public sealed class AutoGenerator
     {
-        private const int Layouts = 20;
-        private const int TriesPerObject = 200;
+        private const int Layouts = 30;
+        private const int TriesPerObject = 300;
+        // Looking for the way takes much longer than the other checks.
+        private const int WayChecksPerObject = 12;
 
         private sealed class Item
         {
@@ -57,43 +60,26 @@ namespace Soroka.Core
         {
             DifficultyRules rules = DifficultyRules.For(config.difficulty);
             List<Item> wanted = WantedItems(config, rules);
-            List<Item> placed = Place(wanted, config.side, rules.MinSpacing, start);
+            List<Item> placed = Place(wanted, config.side, rules, start);
 
             var environment = new EnvironmentData { roomId = roomId };
             foreach (Item item in placed)
             {
                 bool onFloor = item.Type == RehabObjectType.Chair;
-                float height = onFloor ? 0f : Between(AutoRules.LowestHeight, AutoRules.HighestHeight);
+                float height = onFloor ? 0f : Between(rules.LowestHeight, rules.HighestHeight);
                 environment.Add(item.Type, item.Size,
-                    item.Type == RehabObjectType.Coin ? rules.CollectionOrderFor(item.Size) : 0,
+                    item.Type == RehabObjectType.Coin ? config.coinOrder.CollectionOrderFor(item.Size) : 0,
                     new Vector3(item.Point.x, height, item.Point.y),
                     onFloor ? TurnedBy(Between(0f, 360f)) : Quaternion.identity);
             }
             return environment;
         }
 
-        /// <summary>Splits the coins evenly over the sizes. Extra coins go to regular first, then big, then small.</summary>
-        public static Dictionary<ObjectSize, int> SplitCoins(int count, IReadOnlyList<ObjectSize> sizes)
-        {
-            var split = new Dictionary<ObjectSize, int>();
-            foreach (ObjectSize size in sizes) split[size] = count / sizes.Count;
-
-            int extra = count % sizes.Count;
-            foreach (ObjectSize size in new[] { ObjectSize.Medium, ObjectSize.Big, ObjectSize.Small })
-            {
-                if (extra == 0) break;
-                if (!split.ContainsKey(size)) continue;
-                split[size]++;
-                extra--;
-            }
-            return split;
-        }
-
         /// <summary>The most important first: coins (big before small), viruses, chairs.</summary>
         private List<Item> WantedItems(SessionConfig config, DifficultyRules rules)
         {
             var items = new List<Item>();
-            Dictionary<ObjectSize, int> coins = SplitCoins(config.coinCount, rules.CoinSizes);
+            Dictionary<ObjectSize, int> coins = rules.SplitCoins(config.coinCount);
             foreach (ObjectSize size in new[] { ObjectSize.Big, ObjectSize.Medium, ObjectSize.Small })
             {
                 if (coins.TryGetValue(size, out int count)) Add(RehabObjectType.Coin, size, count);
@@ -110,38 +96,67 @@ namespace Soroka.Core
             }
         }
 
-        private List<Item> Place(List<Item> wanted, PlaySide side, float spacing, StartPlace start)
+        /// <summary>False when not even one coin fits. Then a round must not start.</summary>
+        public bool HasSpaceForCoin(SessionConfig config, StartPlace start)
         {
-            var reach = new ReachMap(room, new Vector2(start.Head.x, start.Head.z));
+            var oneCoin = new SessionConfig { coinCount = 1, side = config.side, difficulty = config.difficulty, coinOrder = config.coinOrder };
+            return Generate(oneCoin, start, "").objects.Count > 0;
+        }
 
-            // Large objects first is the best way to fit everything.
-            var largestFirst = new List<Item>(wanted);
-            largestFirst.Sort((a, b) => b.Radius.CompareTo(a.Radius));
-            for (int i = 0; i < Layouts; i++)
+        private List<Item> Place(List<Item> wanted, PlaySide side, DifficultyRules rules, StartPlace start)
+        {
+            var place = new Vector2(start.Head.x, start.Head.z);
+            var reach = new ReachMap(room, place, rules.ClearWay / 2f);
+            if (reach.StartFound)
             {
-                List<Item> layout = TryLayout(largestFirst, side, spacing, start, reach);
-                if (layout.Count == wanted.Count) return layout;
+                List<Item> placed = BestLayout(wanted, side, rules, start, reach);
+                if (placed.Exists(i => i.Type == RehabObjectType.Coin)) return placed;
             }
 
-            // Not everything fits, so now the most important objects choose first.
+            // The room itself is too narrow for the way of this level.
+            return BestLayout(wanted, side, rules, start, new ReachMap(room, place, Mathf.Min(rules.ClearWay / 2f, AutoRules.WalkingRadius)));
+        }
+
+        private List<Item> BestLayout(List<Item> wanted, PlaySide side, DifficultyRules rules, StartPlace start, ReachMap reach)
+        {
+            // Large objects first is the best way to fit everything. When that fails, the most important objects must choose first.
+            var largestFirst = new List<Item>(wanted);
+            largestFirst.Sort((a, b) => b.Radius.CompareTo(a.Radius));
+
             List<Item> best = null;
             for (int i = 0; i < Layouts; i++)
             {
-                List<Item> layout = TryLayout(wanted, side, spacing, start, reach);
+                List<Item> layout = TryLayout(i % 2 == 0 ? largestFirst : wanted, side, rules, start, reach);
                 if (best == null || IsBetter(layout, best)) best = layout;
+                if (best.Count == wanted.Count) break;
             }
             return best;
         }
 
-        private List<Item> TryLayout(List<Item> items, PlaySide side, float spacing, StartPlace start, ReachMap reach)
+        private List<Item> TryLayout(List<Item> items, PlaySide side, DifficultyRules rules, StartPlace start, ReachMap reach)
         {
             var layout = new List<Item>();
+            var coins = new List<FloorCircle>();
+            var obstacles = new List<FloorCircle>();
             foreach (Item item in items)
             {
-                for (int i = 0; i < TriesPerObject; i++)
+                List<FloorCircle> sameKind = item.Type == RehabObjectType.Coin ? coins : obstacles;
+                int wayChecks = 0;
+                for (int i = 0; i < TriesPerObject && wayChecks < WayChecksPerObject; i++)
                 {
                     var point = new Vector2(Between(room.Min.x, room.Max.x), Between(room.Min.y, room.Max.y));
-                    if (!Fits(item, point, layout, side, spacing, start, reach)) continue;
+                    // In a corridor, a chair only leaves a way when it stands at a wall. So that is tried first.
+                    bool mustBeAtWall = item.Type == RehabObjectType.Chair && i < TriesPerObject * 2 / 3 && wayChecks < WayChecksPerObject / 2;
+                    if (mustBeAtWall && room.IsFree(point, item.Radius + AutoRules.WallGap + AutoRules.AtWall)) continue;
+                    if (!Fits(item, point, layout, side, rules.ObjectGap, start, reach)) continue;
+
+                    wayChecks++;
+                    sameKind.Add(new FloorCircle(point, item.Radius));
+                    if (!reach.CanReachAll(coins, obstacles))
+                    {
+                        sameKind.RemoveAt(sameKind.Count - 1);
+                        continue;
+                    }
                     layout.Add(new Item { Type = item.Type, Size = item.Size, Radius = item.Radius, Point = point });
                     break;
                 }
@@ -149,7 +164,7 @@ namespace Soroka.Core
             return layout;
         }
 
-        private bool Fits(Item item, Vector2 point, List<Item> others, PlaySide side, float spacing, StartPlace start, ReachMap reach)
+        private bool Fits(Item item, Vector2 point, List<Item> others, PlaySide side, float gap, StartPlace start, ReachMap reach)
         {
             // Nothing may cross the middle line.
             float right = start.RightOf(point);
@@ -160,8 +175,7 @@ namespace Soroka.Core
 
             foreach (Item other in others)
             {
-                float smallest = Mathf.Max(spacing, item.Radius + other.Radius + AutoRules.ObjectGap);
-                if ((point - other.Point).magnitude < smallest) return false;
+                if ((point - other.Point).magnitude < item.Radius + other.Radius + gap) return false;
             }
 
             return room.IsFree(point, item.Radius + AutoRules.WallGap) && reach.CanReach(point, item.Radius);

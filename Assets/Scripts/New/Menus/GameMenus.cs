@@ -9,6 +9,7 @@ public class GameMenus : MonoBehaviour
 {
     public const string Above = "WALKING REHABILITATION";
     private const float Edge = 40f;
+    private const float OrderRowHeight = 70f;
 
     [SerializeField] private MenuPanel panel;
     [SerializeField] private RoundFlow flow;
@@ -19,6 +20,8 @@ public class GameMenus : MonoBehaviour
     [SerializeField] private PatientMenu patient;
     [Tooltip("Shows the scanned room when the app opens. Switched off at the first return to the main menu.")]
     [SerializeField] private GameObject roomMesh;
+
+    private string spaceWarning = "";
 
     /// <summary>What was chosen in these menus.</summary>
     public GameChoices Choices { get; } = new GameChoices();
@@ -72,8 +75,9 @@ public class GameMenus : MonoBehaviour
 
     private void ShowAuto(string notice)
     {
-        const float width = 1100f, height = 740f, cards = 184f, cardHeight = 376f, half = 500f;
+        const float width = 1100f, height = 800f, cards = 184f, cardHeight = 436f, half = 500f;
         const float left = Edge + 24f, right = Edge + half + 20f, inside = half - 48f;
+        TMPro.TextMeshProUGUI space = null;
         panel.Show("auto", width, height, page =>
         {
             page.Header(width, Above, "Automatic", "The game places the coins and obstacles for you.");
@@ -82,14 +86,21 @@ public class GameMenus : MonoBehaviour
             Counter(0, "Coins", Choices.Coins, Choices.AddCoins);
             Counter(1, "Viruses", Choices.Viruses, Choices.AddViruses);
             Counter(2, "Chairs", Choices.Chairs, Choices.AddChairs);
-            page.Text(left, cards + 312f, inside, 50f, "What does not fit in the room is left out.", 19f, MenuLook.Muted);
+            space = page.Text(left, cards + 312f, inside, 106f, "", 22f, MenuLook.Muted);
+            ShowSpace();
 
             page.Card(right, cards, half, cardHeight, "Where and how hard");
             page.Text(right + 24f, cards + 66f, inside, 26f, "Side of the room, from where the patient looks", 19f, MenuLook.Muted);
             page.Options(right + 24f, cards + 98f, inside, 64f, Side("Left", PlaySide.Left), Side("Both", PlaySide.Both), Side("Right", PlaySide.Right));
             page.Text(right + 24f, cards + 184f, inside, 26f, "Difficulty", 19f, MenuLook.Muted);
             page.Options(right + 24f, cards + 216f, inside, 64f, Level("Easy", Difficulty.Easy), Level("Medium", Difficulty.Medium), Level("Hard", Difficulty.Hard));
-            page.Text(right + 24f, cards + 296f, inside, 66f, DifficultyRules.For(Choices.Difficulty).Description, 21f, MenuLook.Ink);
+            page.Text(right + 24f, cards + 296f, inside, 62f, DifficultyRules.For(Choices.Difficulty).Description, 21f, MenuLook.Ink);
+            if (Choices.AutoOrder.Matters)
+            {
+                page.Text(right + 24f, cards + 362f, inside - 170f, 60f, "Coin order: " + Choices.AutoOrder.Describe(_ => true), 20f, MenuLook.Ink,
+                    alignment: TMPro.TextAlignmentOptions.Left);
+                page.Button(right + 24f + inside - 160f, cards + 362f, 160f, 60f, "Change order", ShowAutoOrder);
+            }
 
             Bottom(page, width, height, notice, "Start  >", autoMode.PressStart);
 
@@ -97,11 +108,55 @@ public class GameMenus : MonoBehaviour
                 => page.Counter(left, cards + 72f + row * 78f, inside, name, value, GameChoices.MaxCount, change => { add(change); ShowAuto(""); });
         });
 
+        // Only the text changes when the answer comes, so a button that is being pressed stays.
+        autoMode.CheckSpace(Choices.ToAutoConfig(), warning =>
+        {
+            spaceWarning = warning;
+            if (space != null) ShowSpace();
+        });
+
+        void ShowSpace()
+        {
+            bool fits = spaceWarning.Length == 0;
+            space.text = fits ? "What does not fit in the room is left out." : spaceWarning;
+            space.color = fits ? MenuLook.Muted : MenuLook.Warning;
+            space.fontStyle = fits ? TMPro.FontStyles.Normal : TMPro.FontStyles.Bold;
+        }
+
         Choice Side(string label, PlaySide side)
             => new Choice(label, () => { Choices.Side = side; ShowAuto(""); }, Choices.Side == side);
 
         Choice Level(string label, Difficulty level)
             => new Choice(label, () => { Choices.Difficulty = level; ShowAuto(""); }, Choices.Difficulty == level);
+    }
+
+    /// <summary>The coin order of the chosen difficulty. A level with an order always keeps one.</summary>
+    private void ShowAutoOrder()
+    {
+        const float width = 1000f, first = 184f, inside = width - 2 * Edge;
+        CoinOrder order = Choices.AutoOrder;
+        float bottom = first + order.Sizes.Count * OrderRowHeight + 24f;
+        panel.Show("auto order", width, bottom + 68f + 34f, page =>
+        {
+            page.Header(width, Above, "Coin order", $"For the {Choices.Difficulty} level. The patient sees it before the round.");
+            OrderRows(page, order, Edge, first, inside, row => { Choices.MoveAutoSizeUp(row); ShowAutoOrder(); });
+            page.Button(width - Edge - 300f, bottom, 300f, 68f, "Done", () => ShowAuto(""), ButtonLook.Main);
+        });
+    }
+
+    /// <summary>The sizes below each other, each with a button to move it up.</summary>
+    private static void OrderRows(MenuPage page, CoinOrder order, float x, float y, float width, System.Action<int> moveUp)
+    {
+        for (int row = 0; row < order.Sizes.Count; row++)
+        {
+            float top = y + row * OrderRowHeight;
+            string size = EventDescriptions.SizeText(order.Sizes[row]);
+            page.Text(x, top, 260f, 60f, $"{row + 1}.  {char.ToUpperInvariant(size[0])}{size.Substring(1)}", 25f, MenuLook.Ink,
+                alignment: TMPro.TextAlignmentOptions.Left);
+            if (row == 0) continue;
+            int moved = row;
+            page.Button(x + width - 170f, top, 170f, 60f, "Move up", () => moveUp(moved));
+        }
     }
 
     private void ShowManual(string notice)
@@ -119,16 +174,7 @@ public class GameMenus : MonoBehaviour
             {
                 page.Text(left, cards + 160f, inside, 70f, "The patient may collect the coins in any order.", 21f, MenuLook.Muted);
             }
-            for (int row = 0; row < order.Sizes.Count; row++)
-            {
-                float y = cards + 154f + row * 70f;
-                string size = EventDescriptions.SizeText(order.Sizes[row]);
-                page.Text(left, y, 260f, 60f, $"{row + 1}.  {char.ToUpperInvariant(size[0])}{size.Substring(1)}", 25f, MenuLook.Ink,
-                    alignment: TMPro.TextAlignmentOptions.Left);
-                if (row == 0) continue;
-                int moved = row;
-                page.Button(left + inside - 170f, y, 170f, 60f, "Move up", () => { Choices.MoveSizeUp(moved); ShowManual(""); });
-            }
+            OrderRows(page, order, left, cards + 154f, inside, row => { Choices.MoveSizeUp(row); ShowManual(""); });
 
             page.Card(right, cards, half, cardHeight, "How it works");
             page.Text(right + 24f, cards + 72f, inside, 280f,

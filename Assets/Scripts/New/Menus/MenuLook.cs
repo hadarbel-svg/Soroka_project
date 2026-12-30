@@ -18,15 +18,28 @@ public static class MenuLook
     private const float CornerBorder = 16f;
 
     private static Sprite rounded;
+    private static Sprite circle;
 
     /// <summary>A white rectangle with round corners. Its corners keep their size when it is stretched.</summary>
     public static Sprite Rounded()
     {
-        if (rounded != null) return rounded;
+        if (rounded == null) rounded = Draw("Menu rounded corners", CornerRadius, Vector4.one * CornerBorder);
+        return rounded;
+    }
 
+    /// <summary>A white circle.</summary>
+    public static Sprite Circle()
+    {
+        if (circle == null) circle = Draw("Menu circle", CornerSize * 0.5f, Vector4.zero);
+        return circle;
+    }
+
+    /// <summary>A white square of which the corners are round.</summary>
+    private static Sprite Draw(string name, float radius, Vector4 border)
+    {
         var texture = new Texture2D(CornerSize, CornerSize, TextureFormat.RGBA32, false)
         {
-            name = "Menu rounded corners",
+            name = name,
             filterMode = FilterMode.Bilinear,
             wrapMode = TextureWrapMode.Clamp
         };
@@ -35,20 +48,19 @@ public static class MenuLook
         {
             for (int x = 0; x < CornerSize; x++)
             {
-                float dx = IntoCorner(x), dy = IntoCorner(y);
-                pixels[y * CornerSize + x] = new Color(1f, 1f, 1f, Mathf.Clamp01(CornerRadius - Mathf.Sqrt(dx * dx + dy * dy)));
+                float dx = IntoCorner(x, radius), dy = IntoCorner(y, radius);
+                pixels[y * CornerSize + x] = new Color(1f, 1f, 1f, Mathf.Clamp01(radius - Mathf.Sqrt(dx * dx + dy * dy)));
             }
         }
         texture.SetPixels(pixels);
         texture.Apply(false, true);
 
-        rounded = Sprite.Create(texture, new Rect(0f, 0f, CornerSize, CornerSize), new Vector2(0.5f, 0.5f), 100f, 0,
-            SpriteMeshType.FullRect, Vector4.one * CornerBorder);
-        return rounded;
+        return Sprite.Create(texture, new Rect(0f, 0f, CornerSize, CornerSize), new Vector2(0.5f, 0.5f), 100f, 0,
+            SpriteMeshType.FullRect, border);
     }
 
-    private static float IntoCorner(int pixel)
-        => Mathf.Max(Mathf.Abs(pixel - (CornerSize - 1) * 0.5f) - (CornerSize * 0.5f - CornerRadius), 0f);
+    private static float IntoCorner(int pixel, float radius)
+        => Mathf.Max(Mathf.Abs(pixel - (CornerSize - 1) * 0.5f) - (CornerSize * 0.5f - radius), 0f);
 
     private static Color Hex(int rgb) => new Color32((byte)(rgb >> 16), (byte)(rgb >> 8), (byte)rgb, 255);
 }

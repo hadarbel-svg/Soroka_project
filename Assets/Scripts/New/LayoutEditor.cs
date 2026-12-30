@@ -58,6 +58,9 @@ public class LayoutEditor : MonoBehaviour
 
     public bool IsBuilding { get; private set; }
 
+    /// <summary>For the sizes of the objects.</summary>
+    public ObjectSpawner Spawner => spawner;
+
     /// <summary>True when objects were placed, moved or deleted since the layout was opened or saved.</summary>
     public bool HasChanges { get; private set; }
 

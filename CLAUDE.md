@@ -16,7 +16,7 @@ A clinician sets up each session. Every session produces CSV logs used for clini
 ## Read these when relevant (not every time)
 - `docs/ARCHITECTURE.md` – the target code structure and the migration plan. Read before any refactor task.
 - `docs/DECISIONS.md` – product decisions from Hadar and Shachar. These override assumptions in old code.
-- `docs/PROBLEMS.md` – known problems P1–P27 and their status. Update it when a problem is fixed or a test result comes in.
+- `docs/PROBLEMS.md` – known problems P1–P30 and their status. Update it when a problem is fixed or a test result comes in.
 
 ## How we work
 - Hadar works in **GitHub Desktop** and the **Unity editor**. Explain git and Unity steps in plain, exact clicks.

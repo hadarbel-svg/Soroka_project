@@ -36,6 +36,9 @@ public class LayoutMenus : MonoBehaviour, IRoundMode
 
     public bool IsOpen => stage != Stage.Closed;
 
+    /// <summary>For the sizes of the objects.</summary>
+    public ObjectSpawner Spawner => editor.Spawner;
+
     private bool IsSaved => saved != null && !editor.HasChanges;
     private bool IsFromOtherRoom => saved != null && saved.environment.roomId != roomId;
 
@@ -201,8 +204,8 @@ public class LayoutMenus : MonoBehaviour, IRoundMode
         panel.Hide();
         editor.ShowAll(false);
 
-        string text = order.Describe(editor.Builder.FinishForRound(order, roomId));
-        PatientNote = text.Contains(",") ? $"Collect the coins in this order: {text}." : "";
+        EnvironmentData round = editor.Builder.FinishForRound(order, roomId);
+        PatientNote = order.PatientNote(size => round.objects.Exists(o => o.type == RehabObjectType.Coin && o.size == size));
         flow.HandOver(this);
     }
 
@@ -317,8 +320,10 @@ public class LayoutMenus : MonoBehaviour, IRoundMode
     public string ClinicianNote => isPreset ? "" : "To change the layout: press A before the countdown starts.";
     public bool HasSafeArea { get; private set; }
 
-    public bool IsPatientTooClose(StartPlace start)
+    public bool MustWait(StartPlace start, out string reason, out string whatToDo)
     {
+        reason = "Too close to an object";
+        whatToDo = "Step away from the object you see.";
         List<EnvironmentObject> close = editor.Builder.TooCloseTo(start.Head, wasTooClose ? ManualRules.StepAwayExtra : 0f);
         editor.ShowOnly(close);
         wasTooClose = close.Count > 0;

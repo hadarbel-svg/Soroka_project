@@ -32,7 +32,7 @@ namespace Soroka.TestScene
         private readonly PlayerPoints points = new PlayerPoints();
         private readonly Queue<string> lines = new Queue<string>();
         private readonly EnvironmentData environment = CreateEnvironment();
-        private readonly SessionConfig config = new SessionConfig { participantId = "TEST", mode = SessionMode.Manual };
+        private readonly SessionConfig config = new SessionConfig { participantId = "TEST", mode = SessionMode.Manual, input = InputMode.Controllers };
 
         private readonly SoundCheck soundCheck = new SoundCheck();
         private string message = "";
@@ -110,10 +110,8 @@ namespace Soroka.TestScene
         private static EnvironmentData CreateEnvironment()
         {
             var env = new EnvironmentData { roomId = "touch-test" };
-            DifficultyRules order = DifficultyRules.For(Difficulty.Hard);
-
             void AddCoin(ObjectSize size, Vector3 position)
-                => env.Add(RehabObjectType.Coin, size, order.CollectionOrderFor(size), position, Quaternion.identity);
+                => env.Add(RehabObjectType.Coin, size, CoinOrder.BiggerFirst.CollectionOrderFor(size), position, Quaternion.identity);
 
             AddCoin(ObjectSize.Big, new Vector3(-1f, 1.1f, 0.2f));
             AddCoin(ObjectSize.Medium, new Vector3(-0.75f, 1.2f, 0.75f));

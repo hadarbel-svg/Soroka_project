@@ -171,7 +171,7 @@ namespace Soroka.Core.Tests
 
             string start = Read("P1_events.csv")[1];
             StringAssert.Contains("Asked for 5 objects, but only 1 fit.", start);
-            StringAssert.Contains("asked_coins=2;asked_viruses=0;asked_chairs=3;coins=1;viruses=0;chairs=0", start);
+            StringAssert.Contains("asked_coins=2;asked_viruses=0;asked_chairs=3;coin_order=any;coins=1;viruses=0;chairs=0", start);
         }
 
         [Test]

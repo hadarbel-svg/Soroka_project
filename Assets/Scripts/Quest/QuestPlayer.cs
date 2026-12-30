@@ -49,6 +49,8 @@ namespace Soroka.Quest
                 OVRInput.Controller.LHand, rig.leftHandAnchor, OVRInput.Controller.LTouch, rig.leftControllerAnchor);
             RightHandState = AddHand(points.RightHand, rightHand, rightSkeleton,
                 OVRInput.Controller.RHand, rig.rightHandAnchor, OVRInput.Controller.RTouch, rig.rightControllerAnchor);
+            points.LeftIsController = LeftHandState == Controller;
+            points.RightIsController = RightHandState == Controller;
             return true;
         }
 

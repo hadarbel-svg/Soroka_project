@@ -17,16 +17,19 @@ public class ScorePanel : MonoBehaviour
     [SerializeField] private MenuPanel panel;
 
     private RoundState round;
+    private string order = "";
     private string note = "";
     private Action whenEnded;
     private float askUntil;
     private bool isAsking;
 
+    /// <param name="newOrder">The coin order, large enough for the patient to notice. May be empty.</param>
     /// <param name="newNote">One extra line, for example how many objects fit. May be empty.</param>
     /// <param name="onEnd">Called when someone chooses to end the round.</param>
-    public void Show(RoundState newRound, string newNote, Action onEnd)
+    public void Show(RoundState newRound, string newOrder, string newNote, Action onEnd)
     {
         round = newRound;
+        order = newOrder;
         note = newNote;
         whenEnded = onEnd;
         // A new score must not replace the question while someone is pressing its buttons.
@@ -59,7 +62,9 @@ public class ScorePanel : MonoBehaviour
 
     private void DrawScore()
     {
-        float height = note.Length > 0 ? 196f : 150f;
+        const float orderHeight = 96f;
+        float noteTop = order.Length > 0 ? 146f + orderHeight : 146f;
+        float height = note.Length > 0 ? noteTop + 50f : noteTop + 4f;
         panel.Show("score", Width, height, page =>
         {
             page.Text(Edge, 20f, 150f, 26f, "SCORE", 18f, MenuLook.Accent, true);
@@ -69,7 +74,8 @@ public class ScorePanel : MonoBehaviour
             page.Bar(200f, 92f, 320f, 14f, round.TotalCoins > 0 ? (float)round.CoinsCollected / round.TotalCoins : 0f);
 
             page.Button(Width - Edge - 130f, 33f, 130f, 84f, "End", () => Ask(true));
-            if (note.Length > 0) page.Text(Edge, 146f, Width - 2 * Edge, 32f, note, 20f, MenuLook.Warning);
+            if (order.Length > 0) page.Text(Edge, 146f, Width - 2 * Edge, orderHeight, order, 32f, MenuLook.Accent, true);
+            if (note.Length > 0) page.Text(Edge, noteTop, Width - 2 * Edge, 32f, note, 20f, MenuLook.Warning);
         });
     }
 

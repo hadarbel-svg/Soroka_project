@@ -13,6 +13,9 @@ public class ChoicePanel : MonoBehaviour
     private const float Width = 1000f;
     private const float Edge = 40f;
     private const float Inside = Width - 2 * Edge;
+    // With something next to the buttons, the buttons are narrower and the panel is wider.
+    private const float NarrowRows = 720f;
+    private const float SideGap = 20f;
     private const float LinesTop = 130f;
     private const float LineHeight = 34f;
     private const float RowHeight = 74f;
@@ -21,14 +24,19 @@ public class ChoicePanel : MonoBehaviour
     private const float BottomHeight = 64f;
     private const int LettersPerLine = 90;
 
+    /// <summary>The smallest size of the part next to the buttons.</summary>
+    public const float SideWidth = 400f;
+    public const float SideHeight = 528f;
+
     [SerializeField] private MenuPanel panel;
 
     /// <summary>Shows a screen, in place of the one that was open.</summary>
     /// <param name="text">Lines below the title. May be empty.</param>
     /// <param name="notice">Yellow lines below the text, for warnings and results. May be empty.</param>
     /// <param name="choices">At most MaxRows. Null entries are skipped.</param>
+    /// <param name="fillSide">Fills a part of SideWidth by SideHeight, to the right of the choices. Null: no such part.</param>
     public void Show(string title, string text, string notice, IEnumerable<Choice> choices,
-        Choice left = null, Choice middle = null, Choice right = null)
+        Choice left = null, Choice middle = null, Choice right = null, Action<MenuPage> fillSide = null)
     {
         var rows = new List<Choice>();
         float rowsHeight = 0f;
@@ -39,27 +47,35 @@ public class ChoicePanel : MonoBehaviour
             rowsHeight += HeightOf(choice) + Gap;
         }
 
+        bool hasSide = fillSide != null;
+        float rowWidth = hasSide ? NarrowRows : Inside;
+        float inside = hasSide ? NarrowRows + SideGap + SideWidth : Inside;
+        float fullWidth = inside + 2 * Edge;
+        if (hasSide) rowsHeight = Mathf.Max(rowsHeight, SideHeight + Gap);
+
         float textHeight = HeightOf(text), noticeHeight = HeightOf(notice);
         float firstRow = LinesTop + textHeight + noticeHeight + 24f;
         float bottom = firstRow + rowsHeight + 14f;
         bool hasBottom = left != null || middle != null || right != null;
 
-        panel.Show(null, Width, hasBottom ? bottom + BottomHeight + Edge : firstRow + rowsHeight - Gap + Edge, page =>
+        panel.Show(null, fullWidth, hasBottom ? bottom + BottomHeight + Edge : firstRow + rowsHeight - Gap + Edge, page =>
         {
-            page.Header(Width, GameMenus.Above, title, "");
-            page.Text(Edge, LinesTop, Inside, textHeight, text, 22f, MenuLook.Muted);
-            page.Text(Edge, LinesTop + textHeight, Inside, noticeHeight, notice, 22f, MenuLook.Warning, true);
+            page.Header(fullWidth, GameMenus.Above, title, "");
+            page.Text(Edge, LinesTop, inside, textHeight, text, 22f, MenuLook.Muted);
+            page.Text(Edge, LinesTop + textHeight, inside, noticeHeight, notice, 22f, MenuLook.Warning, true);
 
             float y = firstRow;
             foreach (Choice row in rows)
             {
                 float height = HeightOf(row);
-                if (row.Explanation.Length > 0) page.BigButton(Edge, y, Inside, height, row.Label, row.Explanation, row.OnPress);
-                else page.Button(Edge, y, Inside, height, row.Label, row.OnPress, row.Look);
+                if (row.Explanation.Length > 0) page.BigButton(Edge, y, rowWidth, height, row.Label, row.Explanation, row.OnPress, row.OnPoint);
+                else page.Button(Edge, y, rowWidth, height, row.Label, row.OnPress, row.Look);
                 y += height + Gap;
             }
 
-            float width = (Inside - 2 * Gap) / 3f;
+            fillSide?.Invoke(page.Part(Edge + rowWidth + SideGap, firstRow, SideWidth, SideHeight));
+
+            float width = (inside - 2 * Gap) / 3f;
             AddSmall(page, left, 0, width);
             AddSmall(page, middle, 1, width);
             AddSmall(page, right, 2, width);
@@ -86,17 +102,20 @@ public sealed class Choice
     public readonly ButtonLook Look;
     /// <summary>A second line on the button. May be empty.</summary>
     public readonly string Explanation;
+    /// <summary>What happens when someone points at the button, before pressing. Only for buttons with an explanation. May be null.</summary>
+    public readonly Action OnPoint;
 
     public bool IsChosen => Look == ButtonLook.Chosen;
 
     public Choice(string label, Action onPress, bool isChosen = false)
         : this(label, onPress, isChosen ? ButtonLook.Chosen : ButtonLook.Normal) { }
 
-    public Choice(string label, Action onPress, ButtonLook look, string explanation = "")
+    public Choice(string label, Action onPress, ButtonLook look, string explanation = "", Action onPoint = null)
     {
         Label = label;
         OnPress = onPress;
         Look = look;
         Explanation = explanation;
+        OnPoint = onPoint;
     }
 }

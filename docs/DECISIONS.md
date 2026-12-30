@@ -27,6 +27,7 @@ Add new decisions at the bottom with a date.
 - **Easy**: regular coins only.
 - **Medium**: regular + big coins, collected **in order** (bigger before smaller).
 - **Hard**: small, medium and big coins, with collection order and different spacing.
+- The final numbers are under "Auto difficulty levels" (2026-12-29).
 
 ### End of round
 - The End button **saves the round and returns to the menu**.
@@ -66,10 +67,9 @@ The numbers are in one place: `TouchRules.cs`.
 The numbers are in `AutoRules.cs` (the same for every difficulty) and `DifficultyRules.cs`.
 - **Start**: the clinician presses Start and hands over the headset. The round begins 5 seconds after the patient raises a bare hand; one hand is enough. The hands must be down for 1 second first, so that putting the headset on does not start it. Taking the headset off, or moving the head more than 40 cm, starts the countdown over.
 - **Controllers must be put down** for the round. Meta's "simultaneous hands and controllers" mode was tried on 2026-12-29 so that the clinician could keep holding them, and taken out again: pinching the menu buttons with hands stopped working. Pointing with hands is more important.
-- **Coin sizes** are split evenly. Extra coins go to regular first, then big.
-- **Height**: coins and viruses at a random height from 90 to 130 cm. Chairs stand on the floor.
+- **Coin sizes** are split evenly. Where extra coins go, and the **height** of coins and viruses, depend on the level (see "Auto difficulty levels"). Chairs stand on the floor.
 - **Side**: the left or right half of the room, measured from where the patient faces when the round starts, also behind them. Nothing crosses the middle line.
-- **Spacing**: 60 cm between centres (40 cm on Hard), and at least 20 cm of free space between edges. Final numbers come in step 8.
+- **Spacing**: replaced in step 8 by one rule per level, see "Auto difficulty levels".
 - **Safety boundary**: objects stay inside the scanned floor and also inside the largest rectangle that fits in the headset's safety boundary (the headset does not give the drawn line itself). Without a boundary, only the room scan counts, and a message says so.
 - **When not everything fits**: leave out chairs first, then viruses, then coins. The patient's screen shows "Placed 11 of 15", and the log has both numbers.
 - Every round has a new random layout. A round needs at least 1 coin and a room scan.
@@ -123,3 +123,38 @@ The numbers are in `ManualRules.cs`.
 - **New patient** closes the log folder, clears the code and returns all settings to their starting values. Saved layouts stay.
 - **Keyboard**: our own, in the menu. English letters, numbers, dash, space, delete, clear and Done.
 - **Layout names**: saving opens the keyboard with the automatic name as a grey shadow, so typing replaces it. A saved layout has a Rename button, which keeps its date. Up to 24 characters. The name is also in the file name, for example `Layout_7_Easy_2026-12-29_12-56-57.json`. Files from before 2026-12-29 keep their old file name until they are renamed or replaced.
+
+### Auto difficulty levels (Hadar, 2026-12-29)
+The numbers are in `DifficultyRules.cs`. They were chosen for the real rooms, which are **corridors about 2 m wide** and of different lengths.
+
+| | Easy | Medium | Hard |
+|---|---|---|---|
+| Coin sizes | regular | regular, big | small, regular, big |
+| Order at the start | any | big, regular | big, regular, small |
+| Extra coins go to | - | regular first | small first |
+| Clear way to every coin | 90 cm | 65 cm | 55 cm |
+| Free space between edges | 40 cm | 30 cm | 20 cm |
+| Height of coins and viruses | 100-120 cm | 90-130 cm | 75-145 cm |
+
+- **Clear way**: the patient can get to every coin without touching a virus, chair or wall. The game leaves out an object that would block a coin. Only when the room itself is too narrow for the level's way does the game use 50 cm.
+- **Chairs** are tried close to a wall first, because otherwise they rarely fit in a corridor.
+- **Not everything fits**: each level keeps its own space and leaves out objects (chairs, then viruses, then coins). So in a small room Easy stays open and Hard stays full.
+- **Warning before the round**: the Automatic menu says what will not fit, for the chosen counts, side and level. It is measured from where the person with the headset stands, so the round can differ a little. Start still works, except when not even one coin fits.
+- **No space for coins** (Hadar, 2026-12-30): the countdown does not begin. Start stays in the menu with a message. When the patient then stands or looks where no coin fits, a message asks to move or look another way, and the countdown waits.
+- **Hospital corridors** (checked in a simulation, 2026-12-30): 4 coins, 2 viruses and 2 chairs fit on every level from 2.1 by 6 m of free floor. A UK guideline asks for at least 2.15 m where beds pass (HBN 00-04). The lab corridor is narrower, so there it is fine that chairs are left out.
+- **Coin order**: on Medium and Hard, "Change order" in the Automatic menu opens a list with "Move up". There is no "Any order" there. Each level keeps its own order until someone changes it or presses "New patient". The patient sees the order before the round, during the countdown, and in the first 5 seconds of the round (Hadar, after the first headset test). This is the same in all three modes.
+- **Start values**: 4 coins, 2 viruses and 2 chairs (before: 5 of each), because that fits in 2 by 6 m on every level.
+- **Controllers do not touch objects** during a round, in every mode. They still work for the menus, for building, and for holding Y or B. In the touch test app they do touch.
+
+Where the numbers come from:
+- 90 cm: close to the 91.5 cm (36 inch) that the US accessibility standard asks for a walking route (ADA Standards, 403.5.1).
+- 65 cm: Hadar's choice, near an estimate of 60 cm. A study says that people tend to turn their shoulders in a gap under 1.3 times their body width (PMC3483222), and shoulders of about 45 cm were assumed.
+- 55 cm: Hadar's choice, tight on purpose. The game counts the body as 40 cm wide.
+- Free space between edges and heights: chosen by us, **without a source**. Check the heights of Hard (bending, and reaching above the shoulder) with Shachar or a physiotherapist.
+
+Rounds from before this change used other rules, so do not compare their levels with later rounds.
+
+### Preview in the list of saved layouts (Hadar, 2026-12-30)
+- Pointing at a layout in the list shows it next to the list, before it is chosen. So nobody has to open layouts to remember what they look like.
+- It is a small map from above, with the sizes true to scale, the coin order, and for a layout of this room also the floor, the real furniture and where the person stands and looks. A map was chosen instead of the real objects, because the list would stand in front of those. Choosing a layout still shows the real objects in the room.
+- It does not show heights.

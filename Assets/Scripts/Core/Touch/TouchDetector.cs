@@ -77,8 +77,8 @@ namespace Soroka.Core
             // The project does not do this by itself, and the moving obstacle moved in this frame.
             Physics.SyncTransforms();
 
-            FindHand(left, points.LeftHand, now);
-            FindHand(right, points.RightHand, now);
+            FindHand(left, points.LeftHand, points.LeftIsController, now);
+            FindHand(right, points.RightHand, points.RightIsController, now);
             FindBody();
 
             // A copy, because a counted touch can remove objects or end the round.
@@ -119,13 +119,13 @@ namespace Soroka.Core
             o.UpdateTouch(touchedBy, near, sessionManager);
         }
 
-        private void FindHand(Reach hand, List<Vector3> handPoints, double now)
+        private void FindHand(Reach hand, List<Vector3> handPoints, bool isController, double now)
         {
             hand.Touching.Clear();
 
-            if (handPoints.Count == 0)
+            if (handPoints.Count == 0 || (isController && !sessionManager.ControllersTouch))
             {
-                // Not seen: it cannot touch, but a short loss does not count as moving away.
+                // Not seen, or a controller that someone picked up: it cannot touch, but a short loss does not count as moving away.
                 if (now - hand.LastSeen > TouchRules.LostHandMemory) hand.Near.Clear();
                 return;
             }

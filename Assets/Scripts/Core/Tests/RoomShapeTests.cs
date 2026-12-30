@@ -74,7 +74,7 @@ namespace Soroka.Core.Tests
             room.AddFloor(Box(0, 0, 3, 6));
             // From wall to wall, so nobody can pass.
             room.AddFurniture(Box(0, 2, 3, 3));
-            var reach = new ReachMap(room, new Vector2(1.5f, 1));
+            var reach = new ReachMap(room, new Vector2(1.5f, 1), AutoRules.WalkingRadius);
             Assert.IsTrue(reach.CanReach(new Vector2(0.5f, 0.5f), 0.2f));
             Assert.IsFalse(reach.CanReach(new Vector2(1.5f, 5), 0.2f));
         }
@@ -85,7 +85,7 @@ namespace Soroka.Core.Tests
             var room = new RoomShape();
             room.AddFloor(Box(0, 0, 3, 6));
             room.AddFurniture(Box(0, 2, 2.2f, 3));
-            Assert.IsTrue(new ReachMap(room, new Vector2(1.5f, 1)).CanReach(new Vector2(1.5f, 5), 0.2f));
+            Assert.IsTrue(new ReachMap(room, new Vector2(1.5f, 1), AutoRules.WalkingRadius).CanReach(new Vector2(1.5f, 5), 0.2f));
         }
     }
 }

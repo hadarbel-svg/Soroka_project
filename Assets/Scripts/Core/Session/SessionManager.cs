@@ -36,6 +36,9 @@ namespace Soroka.Core
 
         public bool IsRoundRunning { get; private set; }
 
+        /// <summary>True when controllers can touch objects in this round, next to bare hands.</summary>
+        public bool ControllersTouch => config != null && config.input == InputMode.Controllers;
+
         public SessionClock Clock
         {
             get => clock ?? (clock = new SessionClock());
@@ -199,7 +202,7 @@ namespace Soroka.Core
                 text += $";layout={c.layoutName};changed={YesNo(c.layoutChanged)};other_room={YesNo(c.layoutFromOtherRoom)};left_out={c.objectsLeftOut}";
             }
 
-            if (c.mode != SessionMode.Auto) text += ";coin_order=" + c.coinOrder.ToLogText();
+            text += ";coin_order=" + c.coinOrder.ToLogText();
 
             // Counts of the objects really in the room, which can be fewer than the clinician asked for.
             text += $";coins={environment.CountOf(RehabObjectType.Coin)}" +

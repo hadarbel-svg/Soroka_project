@@ -6,18 +6,17 @@ namespace Soroka.Core
     /// </summary>
     public static class AutoRules
     {
-        /// <summary>Lowest and highest middle point of a coin or virus above the floor, in metres.</summary>
-        public const float LowestHeight = 0.90f;
-        public const float HighestHeight = 1.30f;
-
-        /// <summary>Smallest free space between the edges of two objects, seen from above, in metres.</summary>
-        public const float ObjectGap = 0.20f;
-
         /// <summary>Smallest free space between an object and a wall or real furniture, in metres.</summary>
         public const float WallGap = 0.05f;
 
-        /// <summary>Free space a patient needs to walk, measured from the middle of the body, in metres.</summary>
+        /// <summary>
+        /// The narrowest way a patient can walk, measured from the middle of the body, in metres.
+        /// Only used where the room itself is too narrow for the way of the difficulty level.
+        /// </summary>
         public const float WalkingRadius = TouchRules.BodyRadius + 0.05f;
+
+        /// <summary>A chair within this distance of a wall, on top of WallGap, counts as standing at the wall, in metres.</summary>
+        public const float AtWall = 0.10f;
 
         /// <summary>How far in front of the body a patient can reach, in metres.</summary>
         public const float ArmReach = 0.50f;

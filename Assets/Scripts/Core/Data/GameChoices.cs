@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+
 namespace Soroka.Core
 {
     /// <summary>
@@ -7,11 +9,17 @@ namespace Soroka.Core
     {
         public const int MaxCount = 10;
         public const int MaxCodeLength = 20;
-        private const int StartCount = 5;
+        // What fits in a corridor of 2 by 6 metres, on every level.
+        private const int StartCoins = 4;
+        private const int StartViruses = 2;
+        private const int StartChairs = 2;
 
         // Kept while "Any order" is chosen, so that "In order" brings the same list back.
         private CoinOrder orderList;
         private string patientCode;
+
+        // Each level keeps its own order.
+        private readonly Dictionary<Difficulty, CoinOrder> autoOrders = new Dictionary<Difficulty, CoinOrder>();
 
         /// <summary>Always in capitals, so p014 and P014 are the same patient. Empty: no code.</summary>
         public string PatientCode
@@ -26,8 +34,11 @@ namespace Soroka.Core
         public int Viruses { get; private set; }
         public int Chairs { get; private set; }
 
-        /// <summary>For the "Build it yourself" menu. In the automatic mode the difficulty decides the order.</summary>
+        /// <summary>For the "Build it yourself" menu. The automatic mode has AutoOrder.</summary>
         public CoinOrder CoinOrder { get; private set; }
+
+        /// <summary>The coin order of the chosen difficulty.</summary>
+        public CoinOrder AutoOrder => autoOrders.TryGetValue(Difficulty, out CoinOrder order) ? order : DifficultyRules.For(Difficulty).StartOrder;
 
         public GameChoices() => Reset();
 
@@ -37,7 +48,10 @@ namespace Soroka.Core
             PatientCode = "";
             Side = PlaySide.Both;
             Difficulty = Difficulty.Medium;
-            Coins = Viruses = Chairs = StartCount;
+            Coins = StartCoins;
+            Viruses = StartViruses;
+            Chairs = StartChairs;
+            autoOrders.Clear();
             CoinOrder = CoinOrder.Any;
             orderList = CoinOrder.BiggerFirst;
         }
@@ -56,11 +70,15 @@ namespace Soroka.Core
             CoinOrder = orderList;
         }
 
+        /// <summary>Moves a size one place earlier in the order of the chosen difficulty.</summary>
+        public void MoveAutoSizeUp(int row) => autoOrders[Difficulty] = AutoOrder.MoveUp(row);
+
         public SessionConfig ToAutoConfig() => new SessionConfig
         {
             mode = SessionMode.Auto,
             side = Side,
             difficulty = Difficulty,
+            coinOrder = AutoOrder,
             coinCount = Coins,
             virusCount = Viruses,
             chairCount = Chairs

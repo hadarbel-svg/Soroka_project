@@ -47,7 +47,7 @@ namespace Soroka.Core.Tests
         }
 
         [Test]
-        public void ManualRound_LogsTheCoinOrder_AndAutoDoesNot()
+        public void EveryMode_LogsTheCoinOrder()
         {
             EnvironmentData env = Build.OneOfEach();
             env.Put(RehabObjectType.Coin, ObjectSize.Small);
@@ -61,8 +61,8 @@ namespace Soroka.Core.Tests
             StringAssert.Contains("coins in any order", events[2].Description);
             manager.EndRound(RoundEndReason.EndButton);
 
-            manager.StartRound(new SessionConfig(), Build.OneOfEach());
-            StringAssert.DoesNotContain("coin_order", events[4].Details);
+            manager.StartRound(new GameChoices { Difficulty = Difficulty.Hard }.ToAutoConfig(), Build.OneOfEach());
+            StringAssert.Contains(";asked_chairs=2;coin_order=big>medium>small;", events[4].Details);
         }
 
         [Test]

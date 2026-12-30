@@ -52,5 +52,13 @@ namespace Soroka.Core.Tests
             env.Put(RehabObjectType.Virus);
             Assert.AreEqual("regular, then small", CoinOrder.BiggerFirst.Describe(env));
         }
+
+        [Test]
+        public void PatientNote_IsOnlyThereWhenTheOrderMatters()
+        {
+            Assert.AreEqual("Collect the coins in this order: big, then small.", CoinOrder.BiggerFirst.PatientNote(size => size != ObjectSize.Medium));
+            Assert.IsEmpty(CoinOrder.BiggerFirst.PatientNote(size => size == ObjectSize.Big));
+            Assert.IsEmpty(CoinOrder.Any.PatientNote(size => true));
+        }
     }
 }

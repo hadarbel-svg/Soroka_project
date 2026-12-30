@@ -4,7 +4,7 @@ using System.Collections.Generic;
 namespace Soroka.Core
 {
     /// <summary>
-    /// The order in which the patient must collect the coin sizes in Manual and Preset mode, chosen by the clinician.
+    /// The order in which the patient must collect the coin sizes chosen by the clinician.
     /// Never changes after it is made: MoveUp gives a new one.
     /// </summary>
     public sealed class CoinOrder
@@ -21,6 +21,9 @@ namespace Soroka.Core
         public bool Matters => Sizes.Count > 0;
 
         private CoinOrder(params ObjectSize[] sizes) => Sizes = Array.AsReadOnly(sizes);
+
+        /// <summary>For a level that does not use every size.</summary>
+        public static CoinOrder InOrder(params ObjectSize[] sizes) => new CoinOrder(sizes);
 
         /// <summary>From a saved layout. Empty means any order. Returns false when the list is not every size once.</summary>
         public static bool TryFromSizes(IReadOnlyList<ObjectSize> sizes, out CoinOrder order)
@@ -61,13 +64,23 @@ namespace Soroka.Core
 
         /// <summary>For people, for example "big, then small". Only the sizes that are in the room.</summary>
         public string Describe(EnvironmentData environment)
+            => Describe(size => environment.objects.Exists(o => o.type == RehabObjectType.Coin && o.size == size));
+
+        public string Describe(Predicate<ObjectSize> isUsed)
         {
             var names = new List<string>();
             foreach (ObjectSize size in Sizes)
             {
-                if (environment.objects.Exists(o => o.type == RehabObjectType.Coin && o.size == size)) names.Add(EventDescriptions.SizeText(size));
+                if (isUsed(size)) names.Add(EventDescriptions.SizeText(size));
             }
             return string.Join(", then ", names);
+        }
+
+        /// <summary>One line for the patient before the round. Empty when there is nothing to tell.</summary>
+        public string PatientNote(Predicate<ObjectSize> isUsed)
+        {
+            string text = Describe(isUsed);
+            return text.Contains(",") ? $"Collect the coins in this order: {text}." : "";
         }
 
         /// <summary>For the log: "any", or for example "big>medium>small".</summary>

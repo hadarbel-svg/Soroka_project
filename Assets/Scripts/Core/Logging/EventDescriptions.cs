@@ -19,7 +19,7 @@ namespace Soroka.Core
                 if (c.layoutChanged) text += " with unsaved changes";
                 if (c.layoutFromOtherRoom) text += ", saved in another room";
             }
-            if (c.mode != SessionMode.Auto) text += c.coinOrder.Matters ? $", coin order: {c.coinOrder.Describe(env)}" : ", coins in any order";
+            text += c.coinOrder.Matters ? $", coin order: {c.coinOrder.Describe(env)}" : ", coins in any order";
             text += $". In the room: {Count(env, RehabObjectType.Coin, "coin")}, {Count(env, RehabObjectType.Virus, "virus", "viruses")}, " +
                     $"{Count(env, RehabObjectType.Chair, "chair")}, {Count(env, RehabObjectType.MovingObstacle, "moving obstacle")}. ";
 
@@ -84,6 +84,24 @@ namespace Soroka.Core
             void Add(RehabObjectType type, string one, string many = null)
             {
                 if (env.CountOf(type) > 0) parts.Add(Count(env, type, one, many));
+            }
+        }
+
+        /// <summary>For the clinician, when fewer objects fit than asked for. Empty when everything fits.</summary>
+        public static string DoesNotFit(SessionConfig asked, EnvironmentData env)
+        {
+            if (asked.coinCount > 0 && env.CountOf(RehabObjectType.Coin) == 0) return "There is no space for coins here.";
+
+            var parts = new List<string>();
+            Add(asked.coinCount, RehabObjectType.Coin, "coin", "coins");
+            Add(asked.virusCount, RehabObjectType.Virus, "virus", "viruses");
+            Add(asked.chairCount, RehabObjectType.Chair, "chair", "chairs");
+            return parts.Count == 0 ? "" : $"This room is too small for everything. About {string.Join(", ", parts)} will fit.";
+
+            void Add(int wanted, RehabObjectType type, string one, string many)
+            {
+                int fits = env.CountOf(type);
+                if (fits < wanted) parts.Add($"{fits} of {wanted} {(wanted == 1 ? one : many)}");
             }
         }
 

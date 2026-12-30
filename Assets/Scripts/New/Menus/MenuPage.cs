@@ -30,6 +30,19 @@ public sealed class MenuPage
         this.press = press;
     }
 
+    /// <summary>A part of this page that can be filled again without touching the rest, so the buttons stay.</summary>
+    public MenuPage Part(float x, float y, float width, float height) => new MenuPage(Place(root, "Part", x, y, width, height), press);
+
+    public void Clear()
+    {
+        foreach (Transform child in root)
+        {
+            // Destroy waits until the end of the frame.
+            child.gameObject.SetActive(false);
+            UnityEngine.Object.Destroy(child.gameObject);
+        }
+    }
+
     /// <summary>The small line, the title and the explanation at the top of a menu.</summary>
     public void Header(float width, string above, string title, string explanation)
     {
@@ -45,6 +58,20 @@ public sealed class MenuPage
     }
 
     public void Box(float x, float y, float width, float height, Color color) => Box(root, "Box", x, y, width, height, color);
+
+    public void Circle(Vector2 middle, float size, Color color) => Centered("Circle", middle, new Vector2(size, size), 0f, color).sprite = MenuLook.Circle();
+
+    /// <summary>A rectangle with sharp corners.</summary>
+    /// <param name="turn">In degrees, to the left.</param>
+    public void Rectangle(Vector2 middle, Vector2 size, float turn, Color color) => Centered("Rectangle", middle, size, turn, color);
+
+    public void Line(Vector2 from, Vector2 to, float thickness, Color color)
+    {
+        Vector2 way = to - from;
+        // Down is positive on the page, and up is positive for the turn.
+        float turn = Mathf.Atan2(-way.y, way.x) * Mathf.Rad2Deg;
+        Centered("Line", (from + to) / 2f, new Vector2(way.magnitude + thickness, thickness), turn, color);
+    }
 
     /// <summary>A bar that is filled from the left.</summary>
     /// <param name="part">From 0 (empty) to 1 (full).</param>
@@ -69,9 +96,10 @@ public sealed class MenuPage
     }
 
     /// <summary>A large button with a name and one line of explanation.</summary>
-    public void BigButton(float x, float y, float width, float height, string title, string explanation, Action onPress)
+    public void BigButton(float x, float y, float width, float height, string title, string explanation, Action onPress, Action onPoint = null)
     {
         RectTransform button = AddButton(x, y, width, height, title, onPress, MenuLook.Control);
+        if (onPoint != null) button.gameObject.AddComponent<PointedAt>().WhenPointedAt = onPoint;
         AddText(button, 30f, height / 2f - 46f, width - 110f, 44f, title, 32f, MenuLook.Ink, true, TextAlignmentOptions.Left);
         AddText(button, 30f, height / 2f + 4f, width - 110f, 34f, explanation, 22f, MenuLook.Muted, false, TextAlignmentOptions.Left);
         AddText(button, width - 70f, 0f, 40f, height, ">", 32f, MenuLook.Accent, true, TextAlignmentOptions.Center);
@@ -138,6 +166,17 @@ public sealed class MenuPage
         button.colors = colors;
         button.onClick.AddListener(() => press(onPress));
         return image.rectTransform;
+    }
+
+    private Image Centered(string name, Vector2 middle, Vector2 size, float turn, Color color)
+    {
+        RectTransform place = Place(root, name, middle.x, middle.y, size.x, size.y);
+        place.pivot = new Vector2(0.5f, 0.5f);
+        place.localRotation = Quaternion.Euler(0f, 0f, turn);
+        var image = place.gameObject.AddComponent<Image>();
+        image.color = color;
+        image.raycastTarget = false;
+        return image;
     }
 
     private static Image Box(Transform parent, string name, float x, float y, float width, float height, Color color)

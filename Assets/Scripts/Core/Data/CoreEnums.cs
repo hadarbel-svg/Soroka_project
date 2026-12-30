@@ -9,6 +9,7 @@ namespace Soroka.Core
 
     public enum Difficulty { Easy = 0, Medium = 1, Hard = 2 }
 
+    /// <summary>What touches objects. Hands: only bare hands (and the body). Controllers: controllers too.</summary>
     public enum InputMode { Hands = 0, Controllers = 1 }
 
     public enum RehabObjectType { Coin = 0, Virus = 1, Chair = 2, MovingObstacle = 3 }

@@ -21,6 +21,8 @@ public class PresetMode : MonoBehaviour
     private int unreadable;
     private int page;
     private bool isListOpen;
+    private RoomShape shape;
+    private LayoutPreview preview;
 
     private void Awake() => store = new PresetStore(PresetStore.DefaultFolder());
 
@@ -51,6 +53,7 @@ public class PresetMode : MonoBehaviour
     private void OpenList(string notice)
     {
         isListOpen = true;
+        if (room.TryRead(out RoomShape now)) shape = now;
         saved = store.LoadAll(out unreadable);
         SavedLayout.SortForRoom(saved, room.RoomId);
         ShowPage(notice);
@@ -74,13 +77,24 @@ public class PresetMode : MonoBehaviour
         for (int i = page * ChoicePanel.MaxRows; i < saved.Count && choices.Count < ChoicePanel.MaxRows; i++)
         {
             SavedLayout layout = saved[i];
-            choices.Add(new Choice(LabelOf(layout), () => Open(layout), ButtonLook.Normal, EventDescriptions.Contents(layout.environment)));
+            choices.Add(new Choice(LabelOf(layout), () => Open(layout), ButtonLook.Normal, EventDescriptions.Contents(layout.environment),
+                () => ShowPreview(layout)));
         }
 
         panel.Show("Saved layouts", text, string.Join("\n", notices), choices,
             left: new Choice("<  Main menu", () => menus.GoToMain()), // This also calls Stop.
             middle: page > 0 ? new Choice("Previous page", () => Turn(-1)) : null,
-            right: page < pages - 1 ? new Choice("Next page", () => Turn(1)) : null);
+            right: page < pages - 1 ? new Choice("Next page", () => Turn(1)) : null,
+            fillSide: saved.Count == 0 ? (Action<MenuPage>)null
+                : part => preview = new LayoutPreview(layouts.Spawner, part, ChoicePanel.SideWidth, ChoicePanel.SideHeight));
+    }
+
+    /// <summary>Someone points at a layout in the list. The list itself stays as it is, so pressing works as always.</summary>
+    private void ShowPreview(SavedLayout layout)
+    {
+        bool isHere = layout.environment.roomId == room.RoomId;
+        StartPlace? person = flow.TryGetStartPlace(out StartPlace place) ? place : (StartPlace?)null;
+        preview.Show(layout, isHere ? shape : null, person);
     }
 
     private void Turn(int pages)
@@ -98,12 +112,12 @@ public class PresetMode : MonoBehaviour
     private void Open(SavedLayout layout)
     {
         // Read again, because the clinician may have walked to another room.
-        if (!room.TryRead(out RoomShape shape))
+        if (!room.TryRead(out RoomShape now))
         {
             ShowPage("The room scan was lost. Try again.");
             return;
         }
         isListOpen = false;
-        layouts.OpenSaved(shape, layout, OpenList);
+        layouts.OpenSaved(now, layout, OpenList);
     }
 }

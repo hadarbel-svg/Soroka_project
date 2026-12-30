@@ -33,7 +33,7 @@ One core that every mode uses. Modes only decide **where objects go**.
 ### Parts
 | Part | Responsibility |
 |---|---|
-| `SessionConfig` | Plain data: participant ID, mode, side, counts (coins, viruses, chairs), difficulty, timer on/off, input (hands/controllers). Each Auto difficulty level maps to a fixed `DifficultyRules` (coin sizes, order rule, spacing) defined by us. Menus write it; nothing reads button text. |
+| `SessionConfig` | Plain data: participant ID, mode, side, counts (coins, viruses, chairs), difficulty, timer on/off, input (hands/controllers). Each Auto difficulty level maps to a fixed `DifficultyRules` (coin sizes, starting order, clear way, spacing, heights) defined by us. Menus write it; nothing reads button text. |
 | `EnvironmentData` | Plain data: list of objects (type, size, collection order, position and rotation **relative to the room anchor**), plus room identity. Serializable to JSON for Preset save/load. |
 | `EnvironmentBuilder`s | `AutoGenerator` (creates EnvironmentData from the clinician's side and counts plus the difficulty level's fixed rules, using the scanned room floor), `ManualBuilder` (clinician places objects with controllers, world positions from the controller anchor), `PresetStore` (save/load JSON; warns if the room differs). |
 | `SessionManager` | Single owner of a round: spawns objects from EnvironmentData, keeps the score, applies rules, ends the round (End button, all coins, or timer), raises events. |
@@ -77,7 +77,7 @@ One folder per session with four files (motion, events, summary, objects), shari
    `session_id, participant_id, round_id, object_id, object_type, object_size, collection_order, px, py, pz, turn_deg`
    (`object_id` is the same as in the events file; `turn_deg` is the turn around the vertical axis.)
 
-In Auto mode the `details` of `round_start` hold both what the clinician asked for (`asked_coins`, `asked_viruses`, `asked_chairs`) and what fit in the room (`coins`, `viruses`, `chairs`).
+In Auto mode the `details` of `round_start` hold both what the clinician asked for (`asked_coins`, `asked_viruses`, `asked_chairs`) and what fit in the room (`coins`, `viruses`, `chairs`). Since step 8 they also hold `coin_order`, as in the other modes.
 
 File names start with the patient code: `P014_motion.csv`. Without a code, the folder is `Logs/no-code/<date_time>/`, the files start with the session start time, and `participant_id` is empty.
 `t_round_s` does not count time while the app is paused. Motion is recorded only while a round runs.
@@ -94,6 +94,7 @@ Why separate files: every row in a file has the same meaning, so analysis needs 
 
 - **Soroka > 1. Create touch test scene** makes `Assets/Scenes/TouchTest.unity` with the objects in `Assets/Prefab/Core/`. Do not edit that scene by hand: it is overwritten. Since step 6 the `Core` prefabs are the originals, so change an object there.
 - **Soroka > 2. Build and run touch test on headset** installs a separate app, `SorokaRehabTest`, next to the game.
+- Controllers only touch objects when `SessionConfig.input` is `Controllers`. The game uses `Hands`, the touch test uses `Controllers`.
 - When the headset corrects the patient's position with a jump (for example after it was taken off and put on), whatever touches at that moment does not count until the patient moves away (`TouchRules.IsJump`).
 - The game uses this in Auto mode since step 3, in Manual mode since step 4 and in Preset mode since step 5.
 - The touch area of a coin is a disc (`Editor/CoinShape`, `Assets/Prefab/Core/CoinTouchShape.asset`). Menu command 3 makes it for a coin that does not have it.
@@ -101,15 +102,15 @@ Why separate files: every row in a file has the same meaning, so analysis needs 
 ## Auto mode on the new core (step 3)
 | Script in `Assets/Scripts/` | What it does |
 |---|---|
-| `Core/Auto/AutoRules` | The numbers that are the same for every difficulty (heights, gaps, countdown). Per difficulty: `DifficultyRules` |
+| `Core/Auto/AutoRules` | The numbers that are the same for every difficulty (reach, wall gap, countdown). Per difficulty: `Core/Data/DifficultyRules` |
 | `Core/Auto/AutoGenerator` | Chooses the objects and their places. Knows no headset, so it has automatic tests |
-| `Core/Auto/RoomShape`, `ReachMap` | The floor and furniture seen from above, and where the patient can walk |
+| `Core/Auto/RoomShape`, `ReachMap` | The floor and furniture seen from above, where the patient can walk, and whether every coin still has a clear way |
 | `Core/Auto/ReadyCheck` | Bare hand raised, then a 5-second countdown; starts over when the headset is taken off or the head moves far |
 | `Quest/QuestRoom` | Reads the room scan and puts the room anchor on the scanned floor |
-| `New/AutoMode` | Connects the Automatic menu (`GameMenus`) to the generator. The messages and countdown are in `New/RoundFlow` |
+| `New/AutoMode` | Connects the Automatic menu (`GameMenus`) to the generator. `CheckSpace` runs the generator in the background for the warning in the menu, and to stop the countdown when no coin fits. The messages and countdown are in `New/RoundFlow` |
 
 - **Soroka > 3. Add the new modes to the game scene** adds the object `Game modes (new)` to `NM.unity`, puts `QuestPlayer` on the camera rig, and since step 7 adds the new menus and switches the old ones off. It can be run again; save the scene afterwards. It rebuilds that object, so do not add anything to it by hand.
-- `Core/Data/GameChoices` holds the chosen side, difficulty, counts and coin order (since step 7).
+- `Core/Data/GameChoices` holds the chosen side, difficulty, counts and coin order (since step 7), and one coin order per difficulty (since step 8).
 - `GameMenus.GoToMain` calls `RoundFlow.Stop`, `LayoutMenus.Close` and `PresetMode.Stop`, so every way back to the main menu ends and saves the round.
 - The old `RehabReport` and `KinematicLog` files are no longer made (since step 6).
 - The room anchor is the scanned floor's own position and direction, so positions stay comparable until the room is scanned again.
@@ -134,7 +135,8 @@ Why separate files: every row in a file has the same meaning, so analysis needs 
 |---|---|
 | `Core/Preset/SavedLayout` | One saved layout: number, date, coin order and `EnvironmentData` (objects and room) |
 | `Core/Preset/PresetStore` | Saves, lists, replaces and deletes the files. Skips damaged ones. Has automatic tests |
-| `New/PresetMode` | The list of saved layouts, opened by the Presets button |
+| `New/PresetMode` | The list of saved layouts, opened by the "Saved layouts" button |
+| `Core/Preset/MapView`, `New/Menus/LayoutPreview` | The map next to that list, for the layout someone points at. `MapView` calculates the places and has automatic tests. `New/Menus/PointedAt` tells when someone points at a button |
 | `New/LayoutMenus` | Everything around one open layout, for Manual and Preset: play, repeat, save, change, delete, leave |
 | `New/ChoicePanel` | The screens around a layout: a text and buttons, shown in the `MenuPanel` of step 7 |
 
@@ -174,5 +176,5 @@ Why separate files: every row in a file has the same meaning, so analysis needs 
 5. Preset as save/load (PresetStore, room warning, no timer).
 6. Delete the old scripts, prefabs and scenes. Done 2026-12-23. (See "What is left of the old game".)
 7. New display layer in the Soroka Hands style: menus in front of the user, End button, participant ID, score panel, summary (P1, P2, P4, P9, P13, P16). Also typing a name for a saved layout, together with the patient code. Done 2026-12-29. (See "Menus (step 7)".)
-8. Auto difficulty levels as defined in DECISIONS.md; hand tracking for patient sessions, controllers for clinician set-up.
+8. Auto difficulty levels as defined in DECISIONS.md; hand tracking for patient sessions, controllers for clinician set-up. Also a preview in the list of saved layouts. Done 2026-12-30, tested on the headset. (See "Auto difficulty levels" in DECISIONS.md. Only the message of P30 was not seen on the headset.)
 9. P15 (player falling) if not already solved, and whether the invisible boxes of `Nav mesh` are still needed; then chairs that move when touched (last).

@@ -22,7 +22,7 @@ namespace Soroka.Core
         public int virusCount;
         public int chairCount;
 
-        /// <summary>Manual and Preset mode only. In Auto the difficulty decides the order.</summary>
+        /// <summary>In Auto it starts as the order of the difficulty level, and the clinician can change it.</summary>
         public CoinOrder coinOrder = CoinOrder.Any;
 
         // Preset mode only.

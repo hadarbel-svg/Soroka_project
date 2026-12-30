@@ -19,6 +19,10 @@ namespace Soroka.Core
 
         public bool HasFloor => floors.Count > 0;
 
+        /// <summary>The corners of each part, for drawing.</summary>
+        public IReadOnlyList<Vector2[]> Floors => floors;
+        public IReadOnlyList<Vector2[]> Furniture => furniture;
+
         /// <summary>False when the headset gave no safety boundary, so only the room scan limits the objects.</summary>
         public bool HasSafeArea => safeArea != null;
 
